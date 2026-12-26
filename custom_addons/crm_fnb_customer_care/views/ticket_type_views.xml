@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_crm_fnb_ticket_type_list" model="ir.ui.view">
+        <field name="name">crm.fnb.ticket.type.list</field>
+        <field name="model">crm.fnb.ticket.type</field>
+        <field name="arch" type="xml">
+            <list string="Phân Loại Phiếu Chăm Sóc">
+                <field name="sequence" widget="handle"/>
+                <field name="name" decoration-bf="1"/>
+                <field name="action_on_close" widget="badge"
+                       decoration-info="action_on_close == 'send_survey'"
+                       decoration-success="action_on_close == 'send_thank_you'"
+                       decoration-muted="action_on_close == 'none'"/>
+                <field name="survey_template_id" optional="show"/>
+                <field name="sla_hours"/>
+                <field name="incident_severity_weight"/>
+                <field name="description" optional="show"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_crm_fnb_ticket_type_form" model="ir.ui.view">
+        <field name="name">crm.fnb.ticket.type.form</field>
+        <field name="model">crm.fnb.ticket.type</field>
+        <field name="arch" type="xml">
+            <form string="Phân Loại Phiếu Chăm Sóc">
+                <sheet>
+                    <widget name="web_ribbon" title="Đã lưu trữ" bg_color="text-bg-danger" invisible="active"/>
+                    <div class="oe_title">
+                        <label for="name" string="Tên Loại Phiếu Chăm Sóc"/>
+                        <h1>
+                            <field name="name" placeholder="Vd: Khiếu nại Chất lượng Món &amp; Đồ uống..."/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group string="Thông tin SLA &amp; Trọng số">
+                            <field name="sequence"/>
+                            <field name="sla_hours"/>
+                            <field name="incident_severity_weight"/>
+                            <field name="active" widget="boolean_toggle"/>
+                        </group>
+                        <group string="Cấu hình Hành động khi Giải quyết (Resolved)">
+                            <field name="action_on_close" widget="radio"/>
+                            <field name="survey_template_id"
+                                   invisible="action_on_close == 'none'"
+                                   placeholder="Để trống để tự động chọn mẫu theo ngữ cảnh..."/>
+                        </group>
+                    </group>
+                    <group string="Mô tả chi tiết">
+                        <field name="description" nolabel="1" colspan="2"
+                               placeholder="Mô tả phạm vi sự cố hoặc hướng dẫn phân loại cho nhân viên..."/>
+                    </group>
+                    <group string="Bộ Phương án Xử lý Gợi ý (Smart Resolution Chips)">
+                        <div class="text-muted small mb-2" colspan="2">
+                            Nhập <b>mỗi dòng 1 phương án xử lý chuẩn</b> (khuyên dùng 5–10 dòng) để Quản lý Chi nhánh chọn nhanh dạng nút Badge khi chốt vé.
+                            Nếu <b>để trống</b>, hệ thống sẽ <b>tự động kích hoạt Bộ Phương án Xử lý Thông minh (Smart Fallback)</b> linh hoạt theo ngữ cảnh vận hành F&amp;B.
+                        </div>
+                        <field name="resolution_keywords" nolabel="1" colspan="2"
+                               placeholder="Để trống để tự động nạp Bộ Phương án Xử lý Thông minh (Smart Fallback) — hoặc nhập mỗi dòng 1 phương án riêng:&#10;• Đổi mới / làm lại món đạt chuẩn ngay tại bàn&#10;• Quản lý trực tiếp xin lỗi và lắng nghe khách&#10;• Miễn phí / giảm trừ món gặp sự cố trên hóa đơn POS"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_crm_fnb_ticket_type" model="ir.actions.act_window">
+        <field name="name">Phân Loại Phiếu Chăm Sóc</field>
+        <field name="res_model">crm.fnb.ticket.type</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Chưa có phân loại phiếu chăm sóc nào.
+            </p>
+            <p>
+                Định nghĩa các loại sự cố / phản hồi thực khách kèm cam kết thời gian xử lý (SLA), hành động gửi khảo sát tự động và bộ phương án xử lý gợi ý khi đóng vé.
+            </p>
+        </field>
+    </record>
+</odoo>

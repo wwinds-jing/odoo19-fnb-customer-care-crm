@@ -1,0 +1,61 @@
+# ==============================================================================
+# F&B Customer Care CRM (Odoo 19 CE) - Git Ignore Rules
+# Scope: custom_addons/crm_fnb_customer_care
+# ==============================================================================
+
+# --- Odoo Core & Local Tooling ---
+odoo-19.0/
+ngrok-v3-stable-windows-amd64/
+start_odoo_daemon.py
+
+# --- Local Config & Secrets ---
+odoo.conf
+.env
+.env.*
+*.pem
+*.key
+
+# --- Non-scope Workspace Directories ---
+docs/
+qa/
+.agents/
+.vscode/
+.idea/
+presales_slide/
+tvc_video/
+
+# --- Other Custom Addons (only track crm_fnb_customer_care) ---
+custom_addons/*
+!custom_addons/crm_fnb_customer_care/
+
+# --- Python Cache & Virtual Environments ---
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+venv/
+.venv/
+env/
+
+# --- Databases, Filestore & Backups ---
+*.sql
+*.dump
+*.db
+*.sqlite
+*.sqlite3
+filestore/
+
+# --- Logs, Temp & Office Lock Files ---
+*.log
+*.tmp
+*.bak
+*.swp
+~$*.docx
+~$*.xlsx
+~$*.pptx
+
+# --- OS Junk ---
+.DS_Store
+Thumbs.db
+desktop.ini

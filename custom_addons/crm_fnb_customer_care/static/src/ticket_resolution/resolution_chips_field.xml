@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="crm_fnb_customer_care.FnbResolutionChipsField">
+        <div class="o_fnb_resolution_chips">
+            <!-- Header hướng dẫn -->
+            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
+                <div class="fnb-res-title">
+                    <i class="fa fa-check-square-o me-1 text-primary"/>
+                    <span>Chọn nhanh Phương án xử lý chuẩn (cho phép chọn nhiều):</span>
+                </div>
+                <span t-if="payload.tags.length" class="badge rounded-pill text-bg-primary">
+                    Đã chọn <t t-esc="payload.tags.length"/> phương án
+                </span>
+            </div>
+
+            <!-- Danh sách nút Badge Multi-Choice -->
+            <div class="fnb-res-chip-list">
+                <t t-foreach="availableKeywords" t-as="kw" t-key="kw_index">
+                    <button type="button"
+                            t-att-disabled="props.readonly"
+                            t-att-class="'fnb-res-chip ' + (isTagSelected(kw) ? 'is-selected ' : '') + (props.readonly ? 'is-readonly' : '')"
+                            t-on-click="() => this.onToggleTag(kw)">
+                        <i t-att-class="'fa me-1 ' + (isTagSelected(kw) ? 'fa-check-circle' : 'fa-plus-circle')"/>
+                        <span t-esc="kw"/>
+                    </button>
+                </t>
+            </div>
+
+            <!-- Ghi chú hướng dẫn diễn giải thêm -->
+            <div t-if="!props.readonly" class="fnb-res-hint mt-2">
+                <i class="fa fa-info-circle me-1"/>
+                Nếu cần diễn giải chi tiết thêm tình huống đặc biệt, vui lòng ghi nhận tại tab <b>Ghi chú nội bộ</b> hoặc <b>Chatter</b> bên dưới.
+            </div>
+
+            <!-- Hiển thị tương thích ngược cho các vé cũ chỉ có resolution_notes văn bản thuần -->
+            <div t-if="hasLegacyOnlyNotes" class="fnb-res-legacy-box mt-3">
+                <div class="small fw-semibold text-body-secondary mb-1">
+                    <i class="fa fa-history me-1"/>Phương án xử lý đã ghi nhận:
+                </div>
+                <div class="fnb-res-legacy-text" t-esc="legacyNotes"/>
+            </div>
+        </div>
+    </t>
+</templates>

@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="paperformat_fnb_standee_a5" model="report.paperformat">
+        <field name="name">Standee A5 Đứng</field>
+        <field name="default" eval="False"/>
+        <field name="format">A5</field>
+        <field name="orientation">Portrait</field>
+        <field name="margin_top">10</field>
+        <field name="margin_bottom">10</field>
+        <field name="margin_left">10</field>
+        <field name="margin_right">10</field>
+        <field name="header_line" eval="False"/>
+        <field name="header_spacing">0</field>
+        <field name="dpi">96</field>
+    </record>
+
+    <record id="action_report_branch_qr_standee" model="ir.actions.report">
+        <field name="name">Standee QR Chi Nhánh (A5)</field>
+        <field name="model">fnb.branch</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">crm_fnb_customer_care.report_branch_qr_standee_document</field>
+        <field name="report_file">crm_fnb_customer_care.report_branch_qr_standee_document</field>
+        <field name="print_report_name">'Standee_QR_' + (object.code or object.name)</field>
+        <field name="binding_model_id" ref="model_fnb_branch"/>
+        <field name="binding_type">report</field>
+        <field name="paperformat_id" ref="paperformat_fnb_standee_a5"/>
+    </record>
+
+    <template id="report_branch_qr_standee_document">
+        <t t-call="web.basic_layout">
+            <t t-foreach="docs" t-as="doc">
+                <div class="page" style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; text-align: center; padding: 24px 16px; border: 3px solid #f59e0b; border-radius: 20px; background: #fffbeb; min-height: 92vh; box-sizing: border-box;">
+                    
+                    <!-- Header Icon & Brand -->
+                    <div style="margin-top: 10px;">
+                        <span style="font-size: 48px;">☕🍽️</span>
+                    </div>
+                    <h2 style="color: #92400e; font-size: 24px; font-weight: 800; text-transform: uppercase; margin: 8px 0 4px; letter-spacing: 1px;">
+                        HỆ THỐNG NHÀ HÀNG F&amp;B
+                    </h2>
+                    <div style="background: #d97706; color: #ffffff; display: inline-block; padding: 6px 20px; border-radius: 999px; font-size: 16px; font-weight: 700; margin-bottom: 20px;">
+                        <t t-esc="doc.name"/> (<t t-esc="doc.code"/>)
+                    </div>
+
+                    <!-- Call To Action -->
+                    <div style="margin: 12px auto; max-width: 380px;">
+                        <h3 style="color: #1f2937; font-size: 20px; font-weight: 700; margin-bottom: 6px;">
+                            Bữa ăn của Quý khách thế nào?
+                        </h3>
+                        <p style="color: #4b5563; font-size: 14px; line-height: 1.5; margin: 0;">
+                            Quét mã QR bên dưới bằng Camera điện thoại hoặc Zalo để đánh giá dịch vụ &amp; nhận quà tri ân từ nhà hàng!
+                        </p>
+                    </div>
+
+                    <!-- QR Code Frame -->
+                    <div style="margin: 24px auto; padding: 18px; background: #ffffff; border: 2px dashed #d97706; border-radius: 24px; display: inline-block; box-shadow: 0 10px 25px rgba(0,0,0,0.06);">
+                        <t t-if="doc.qr_static_image">
+                            <img t-att-src="image_data_uri(doc.qr_static_image)" style="width: 260px; height: 260px; display: block;" alt="Mã QR Chi Nhánh"/>
+                        </t>
+                        <t t-else="">
+                            <div style="width: 260px; height: 260px; line-height: 260px; color: #9ca3af; font-size: 14px;">Chưa tạo mã QR</div>
+                        </t>
+                        <div style="margin-top: 10px; font-size: 11px; color: #6b7280; font-family: monospace;">
+                            Mã xác thực: <t t-esc="doc.qr_static_token or 'N/A'"/>
+                        </div>
+                    </div>
+
+                    <!-- Footer Note -->
+                    <div style="margin-top: 24px; font-size: 12.5px; color: #78350f; border-top: 1px solid #fde68a; padding-top: 14px;">
+                        <div><b>Địa chỉ phục vụ:</b> <t t-esc="doc.address or 'Tại cơ sở nhà hàng'" /></div>
+                        <div style="margin-top: 4px; font-size: 11px; color: #9ca3af;">
+                            Ngày in mã: <t t-esc="context_timestamp(datetime.datetime.now()).strftime('%d/%m/%Y')"/> • F&amp;B Customer Care
+                        </div>
+                    </div>
+                </div>
+            </t>
+        </t>
+    </template>
+</odoo>
+

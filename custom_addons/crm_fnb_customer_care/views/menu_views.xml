@@ -1,0 +1,210 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ========================================================== -->
+    <!-- L17: LỊCH CHĂM SÓC ĐỊNH KỲ (F&B CARE CALENDAR DASHBOARD)    -->
+    <!-- ========================================================== -->
+    <record id="action_fnb_care_schedule_calendar" model="ir.actions.act_window">
+        <field name="name">Lịch Chăm Sóc Định Kỳ</field>
+        <field name="res_model">mail.activity</field>
+        <field name="view_mode">calendar,list,form</field>
+        <field name="domain">['|', ('res_model', '=', 'crm.fnb.ticket'), ('res_model', '=', 'res.partner')]</field>
+        <field name="context">{'search_default_filter_user_id_uid': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Chưa có lịch chăm sóc định kỳ nào được lên lịch!
+            </p>
+            <p>
+                Lịch chăm sóc tự động tổng hợp các hoạt động: Chúc mừng Sinh nhật, Tri ân mốc năm đầu, Cảnh báo rớt hạng và Cuộc gọi hòa giải khiếu nại.
+            </p>
+        </field>
+    </record>
+
+    <!-- DUMMY ACTION: Dùng dự phòng cho các menu đang mở rộng -->
+    <record id="action_dummy_placeholder" model="ir.actions.act_window">
+        <field name="name">Đang phát triển (Under Construction)</field>
+        <field name="res_model">crm.fnb.ticket</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- ========================================================== -->
+    <!-- MENU GỐC (ROOT MENU) TRÊN NAVBAR                           -->
+    <!-- Chặn POS User: Chỉ CSKH, BM, OM, Admin mới thấy Icon App   -->
+    <!-- ========================================================== -->
+    <menuitem id="menu_crm_fnb_root"
+              name="Chăm Sóc Khách Hàng F&amp;B"
+              sequence="10"
+              groups="crm_fnb_customer_care.group_fnb_cskh,crm_fnb_customer_care.group_fnb_bm,crm_fnb_customer_care.group_fnb_om,crm_fnb_customer_care.group_fnb_admin"/>
+
+    <!-- ========================================================== -->
+    <!-- KHỐI 1: CHĂM SÓC KHÁCH HÀNG (Dành cho Toàn Đội Ngũ)         -->
+    <!-- ========================================================== -->
+    <menuitem id="menu_fnb_customer_care"
+              name="Chăm Sóc Khách Hàng"
+              parent="menu_crm_fnb_root"
+              sequence="10"
+              groups="crm_fnb_customer_care.group_fnb_cskh,crm_fnb_customer_care.group_fnb_bm,crm_fnb_customer_care.group_fnb_om,crm_fnb_customer_care.group_fnb_admin"/>
+
+    <menuitem id="menu_fnb_ticket"
+              name="Phiếu Chăm Sóc Khách Hàng"
+              parent="menu_fnb_customer_care"
+              action="action_crm_fnb_ticket"
+              sequence="10"
+              groups="crm_fnb_customer_care.group_fnb_cskh,crm_fnb_customer_care.group_fnb_bm,crm_fnb_customer_care.group_fnb_om,crm_fnb_customer_care.group_fnb_admin"/>
+
+    <menuitem id="menu_fnb_customers"
+              name="Hồ Sơ Khách Hàng"
+              parent="menu_fnb_customer_care"
+              action="action_fnb_customers"
+              sequence="15"
+              groups="crm_fnb_customer_care.group_fnb_cskh,crm_fnb_customer_care.group_fnb_bm,crm_fnb_customer_care.group_fnb_om,crm_fnb_customer_care.group_fnb_admin"/>
+
+    <menuitem id="menu_fnb_schedule"
+              name="Lịch Chăm Sóc Định Kỳ"
+              parent="menu_fnb_customer_care"
+              action="action_fnb_care_console_client"
+              sequence="20"
+              groups="crm_fnb_customer_care.group_fnb_cskh,crm_fnb_customer_care.group_fnb_bm,crm_fnb_customer_care.group_fnb_admin"/>
+    <record id="menu_fnb_schedule" model="ir.ui.menu">
+        <field name="group_ids" eval="[(6, 0, [ref('crm_fnb_customer_care.group_fnb_cskh'), ref('crm_fnb_customer_care.group_fnb_bm'), ref('crm_fnb_customer_care.group_fnb_admin')])]"/>
+    </record>
+
+    <!-- ========================================================== -->
+    <!-- KHỐI 2: PHÊ DUYỆT LƯU TRỮ (GIỮ NGUYÊN MENU ĐỘC LẬP NAVBAR) -->
+    <!-- ========================================================== -->
+    <menuitem id="menu_fnb_archive_root" 
+              name="Phê Duyệt Lưu Trữ" 
+              parent="menu_crm_fnb_root" 
+              sequence="15"
+              groups="crm_fnb_customer_care.group_fnb_cskh,crm_fnb_customer_care.group_fnb_bm,crm_fnb_customer_care.group_fnb_om,crm_fnb_customer_care.group_fnb_admin"/>
+    
+    <!-- Menu dành riêng cho CSKH & BM: Xem các yêu cầu lưu trữ do mình gửi đi -->
+    <menuitem id="menu_my_archive_requests" 
+              name="Yêu Cầu Lưu Trữ Của Tôi" 
+              parent="menu_fnb_archive_root" 
+              action="action_my_archive_requests" 
+              sequence="1"
+              groups="crm_fnb_customer_care.group_fnb_cskh,crm_fnb_customer_care.group_fnb_bm"/>
+    
+    <!-- Menu dành riêng cho OM & Admin: Duyệt hoặc từ chối phiếu xin lưu trữ -->
+    <menuitem id="menu_approve_archive_requests" 
+              name="Phiếu Lưu Trữ Chờ Duyệt" 
+              parent="menu_fnb_archive_root" 
+              action="action_approve_archive_requests" 
+              sequence="2" 
+              groups="crm_fnb_customer_care.group_fnb_om,crm_fnb_customer_care.group_fnb_admin"/>
+              
+    <!-- ========================================================== -->
+    <!-- KHỐI 3: KHẢO SÁT & HÀI LÒNG                                -->
+    <!-- ========================================================== -->
+    <menuitem id="menu_fnb_survey"
+              name="Khảo Sát &amp; Đánh Giá"
+              parent="menu_crm_fnb_root"
+              sequence="20"/>
+
+    <!-- Đưa Kết quả CSAT/NPS lên đầu để mở thẳng Biểu đồ trực quan -->
+    <menuitem id="menu_fnb_survey_result"
+              name="Kết Quả Đánh Giá CSAT &amp; NPS"
+              parent="menu_fnb_survey"
+              action="action_crm_fnb_survey_response_completed"
+              sequence="10"/>
+
+    <menuitem id="menu_fnb_survey_sent"
+              name="Danh Sách Khảo Sát Đã Gửi"
+              parent="menu_fnb_survey"
+              action="action_crm_fnb_survey_response_all"
+              sequence="20"/>
+
+    <!-- ========================================================== -->
+    <!-- KHỐI 4: BÁO CÁO (DASHBOARD & PHÂN TÍCH HIỆU SUẤT)          -->
+    <!-- ========================================================== -->
+    <menuitem id="menu_fnb_reporting"
+              name="Báo Cáo &amp; Thống Kê"
+              parent="menu_crm_fnb_root"
+              sequence="30"/>
+
+    <menuitem id="menu_fnb_bod_executive_dashboard"
+              name="Điều Hành Chuỗi F&amp;B (BOD)"
+              parent="menu_fnb_reporting"
+              action="action_fnb_bod_executive_dashboard"
+              sequence="1"
+              groups="crm_fnb_customer_care.group_fnb_om,crm_fnb_customer_care.group_fnb_admin,base.group_system"/>
+    <record id="menu_fnb_bod_executive_dashboard" model="ir.ui.menu">
+        <field name="group_ids" eval="[(6, 0, [ref('crm_fnb_customer_care.group_fnb_om'), ref('crm_fnb_customer_care.group_fnb_admin'), ref('base.group_system')])]"/>
+    </record>
+
+    <menuitem id="menu_fnb_kpi_report"
+              name="Báo Cáo Hiệu Suất &amp; Chỉ Tiêu (KPI)"
+              parent="menu_fnb_reporting"
+              action="action_crm_fnb_kpi_report"
+              sequence="5"/>
+
+    <menuitem id="menu_fnb_sla_analysis"
+              name="Báo Cáo Tiến Độ &amp; Cam Kết Xử Lý (SLA)"
+              parent="menu_fnb_reporting"
+              action="action_crm_fnb_ticket_sla_analysis"
+              sequence="10"/>
+
+    <!-- ========================================================== -->
+    <!-- KHỐI 5: THIẾT LẬP VẬN HÀNH (⭐ MENU CẤP 1 ĐỘC LẬP CHO OM)   -->
+    <!-- ========================================================== -->
+    <menuitem id="menu_crm_fnb_operational_config"
+              name="Thiết Lập Vận Hành"
+              parent="menu_crm_fnb_root"
+              action="action_crm_fnb_operational_config_server"
+              sequence="90"
+              groups="crm_fnb_customer_care.group_fnb_om,crm_fnb_customer_care.group_fnb_admin"/>
+
+    <!-- ========================================================== -->
+    <!-- KHỐI 6: CẤU HÌNH DANH MỤC MASTER DATA (CHO OM VÀ ADMIN)     -->
+    <!-- ========================================================== -->
+    <menuitem id="menu_crm_fnb_config"
+              name="Cấu Hình Hệ Thống"
+              parent="menu_crm_fnb_root"
+              sequence="100"
+              groups="crm_fnb_customer_care.group_fnb_om,crm_fnb_customer_care.group_fnb_admin"/>
+
+    <menuitem id="menu_fnb_branch"
+              name="Chi Nhánh Nhà Hàng"
+              parent="menu_crm_fnb_config"
+              action="action_fnb_branch"
+              sequence="10"/>
+
+    <menuitem id="menu_fnb_ticket_type"
+              name="Phân Loại Phiếu Chăm Sóc"
+              parent="menu_crm_fnb_config"
+              action="action_crm_fnb_ticket_type"
+              sequence="20"/>
+
+    <menuitem id="menu_fnb_ticket_stage"
+              name="Quy Trình &amp; Giai Đoạn Phiếu"
+              parent="menu_crm_fnb_config"
+              action="action_crm_fnb_ticket_stage"
+              sequence="25"/>
+
+    <menuitem id="menu_fnb_survey_template"
+              name="Mẫu Khảo Sát &amp; Thư Tri Ân"
+              parent="menu_crm_fnb_config"
+              action="action_crm_fnb_survey_template"
+              sequence="30"/>
+
+    <menuitem id="menu_crm_fnb_kpi_target"
+              name="Thiết Lập Chỉ Tiêu KPI"
+              parent="menu_crm_fnb_config"
+              action="action_crm_fnb_kpi_target"
+              sequence="35"
+              groups="crm_fnb_customer_care.group_fnb_om,crm_fnb_customer_care.group_fnb_admin"/>
+
+    <menuitem id="menu_crm_fnb_customer_tier"
+              name="Phân Hạng Thành Viên"
+              parent="menu_crm_fnb_config"
+              action="action_crm_fnb_customer_tier"
+              sequence="40"
+              groups="crm_fnb_customer_care.group_fnb_om,crm_fnb_customer_care.group_fnb_admin"/>
+
+    <menuitem id="menu_crm_fnb_downgrade_rule"
+              name="Quy Tắc Giáng Hạng"
+              parent="menu_crm_fnb_config"
+              action="action_crm_fnb_downgrade_rule"
+              sequence="50"
+              groups="crm_fnb_customer_care.group_fnb_om,crm_fnb_customer_care.group_fnb_admin"/>
+</odoo>

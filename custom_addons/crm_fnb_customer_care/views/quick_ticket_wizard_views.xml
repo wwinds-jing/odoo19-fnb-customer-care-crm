@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- View Form cho Quick Ticket Wizard (Modal Popup) -->
+    <record id="view_crm_fnb_ticket_quick_wizard_form" model="ir.ui.view">
+        <field name="name">crm.fnb.ticket.quick.wizard.form</field>
+        <field name="model">crm.fnb.ticket.quick.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Báo Sự Cố / Tạo Ticket Nhanh">
+                <sheet>
+                    <div class="oe_title mb-3">
+                        <label for="name" string="Tiêu đề / Tóm tắt sự việc" class="oe_edit_only fw-bold"/>
+                        <h2>
+                            <field name="name" placeholder="Vd: Món ăn bị nguội, nhân viên phục vụ chậm..."/>
+                        </h2>
+                    </div>
+
+                    <group>
+                        <group string="Khách hàng &amp; Chi nhánh">
+                            <field name="partner_id" widget="res_partner_many2one" placeholder="Chọn khách hàng (nếu có)..."/>
+                            <field name="branch_id" options="{'no_create': True, 'no_open': True}"/>
+                        </group>
+                        <group string="Phân loại &amp; Độ khẩn cấp">
+                            <field name="ticket_type_id" options="{'no_create': True, 'no_open': True}"/>
+                            <field name="priority" widget="priority"/>
+                        </group>
+                    </group>
+
+                    <group string="Ghi chú nhanh tại quầy/bàn">
+                        <field name="description" nolabel="1" placeholder="Mô tả tóm tắt sự việc (Vd: Bàn số 5 phàn nàn súp mang ra sau món chính, khách yêu cầu giải thích)..."/>
+                    </group>
+                </sheet>
+                <footer>
+                    <button name="action_create_ticket" string="Gửi Phiếu Khiếu Nại" type="object" class="btn-primary"/>
+                    <button string="Hủy Bỏ" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <!-- Action mở Modal Wizard -->
+    <record id="action_crm_fnb_ticket_quick_wizard" model="ir.actions.act_window">
+        <field name="name">Báo Sự Cố Nhanh (POS)</field>
+        <field name="res_model">crm.fnb.ticket.quick.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+</odoo>
+

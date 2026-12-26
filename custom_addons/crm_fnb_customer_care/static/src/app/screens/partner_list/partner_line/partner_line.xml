@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates id="template" xml:space="preserve">
+    <t t-name="crm_fnb_customer_care.PartnerLine" t-inherit="point_of_sale.PartnerLine" t-inherit-mode="extension">
+        <!-- 1. Giao diện Mobile / Màn hình nhỏ (ui.isSmall) -->
+        <xpath expr="//div[hasclass('partner-info')]/div/div/b" position="after">
+            <span t-if="props.partner.fnb_customer_segment_name"
+                  class="badge ms-2 rounded-pill fw-semibold px-2 py-1 text-nowrap"
+                  t-att-class="{
+                      'bg-warning text-bg-warning text-dark': props.partner.tier_ribbon_theme === 'bg-warning',
+                      'bg-danger text-bg-danger text-white': props.partner.tier_ribbon_theme === 'bg-danger',
+                      'bg-primary text-bg-primary text-white': props.partner.tier_ribbon_theme === 'bg-primary',
+                      'bg-info text-bg-info text-dark': props.partner.tier_ribbon_theme === 'bg-info',
+                      'bg-success text-bg-success text-white': props.partner.tier_ribbon_theme === 'bg-success',
+                      'bg-dark text-bg-dark text-white': props.partner.tier_ribbon_theme === 'bg-dark',
+                      'bg-secondary text-bg-secondary text-white': !props.partner.tier_ribbon_theme
+                  }">
+                <i class="fa fa-star me-1" t-if="props.partner.tier_ribbon_theme === 'bg-warning' or props.partner.tier_ribbon_theme === 'bg-danger'"/>
+                <t t-esc="props.partner.fnb_customer_segment_name"/>
+            </span>
+            <span t-if="props.partner.fnb_vip_silent_care"
+                  class="badge ms-1 rounded-pill text-bg-warning text-dark fw-semibold px-2 py-1 text-nowrap">
+                <i class="fa fa-heart text-danger me-1"/>Lưu ý chăm sóc
+            </span>
+        </xpath>
+
+        <!-- 2. Giao diện PC / POS màn hình chuẩn -->
+        <xpath expr="//tr[hasclass('partner-line')]/td[1]/b" position="after">
+            <span t-if="props.partner.fnb_customer_segment_name"
+                  class="badge ms-2 rounded-pill fw-semibold px-2 py-1 text-nowrap"
+                  t-att-class="{
+                      'bg-warning text-bg-warning text-dark': props.partner.tier_ribbon_theme === 'bg-warning',
+                      'bg-danger text-bg-danger text-white': props.partner.tier_ribbon_theme === 'bg-danger',
+                      'bg-primary text-bg-primary text-white': props.partner.tier_ribbon_theme === 'bg-primary',
+                      'bg-info text-bg-info text-dark': props.partner.tier_ribbon_theme === 'bg-info',
+                      'bg-success text-bg-success text-white': props.partner.tier_ribbon_theme === 'bg-success',
+                      'bg-dark text-bg-dark text-white': props.partner.tier_ribbon_theme === 'bg-dark',
+                      'bg-secondary text-bg-secondary text-white': !props.partner.tier_ribbon_theme
+                  }">
+                <i class="fa fa-star me-1" t-if="props.partner.tier_ribbon_theme === 'bg-warning' or props.partner.tier_ribbon_theme === 'bg-danger'"/>
+                <t t-esc="props.partner.fnb_customer_segment_name"/>
+            </span>
+            <span t-if="props.partner.fnb_vip_silent_care"
+                  class="badge ms-1 rounded-pill text-bg-warning text-dark fw-semibold px-2 py-1 text-nowrap">
+                <i class="fa fa-heart text-danger me-1"/>Lưu ý chăm sóc
+            </span>
+        </xpath>
+    </t>
+</templates>

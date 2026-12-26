@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Search View cho Tier -->
+    <record id="view_crm_fnb_customer_tier_search" model="ir.ui.view">
+        <field name="name">crm.fnb.customer.tier.search</field>
+        <field name="model">crm.fnb.customer.tier</field>
+        <field name="arch" type="xml">
+            <search string="Tìm kiếm Hạng Khách Hàng">
+                <field name="name"/>
+                <separator/>
+                <filter string="Đã lưu trữ (Archived)" name="inactive" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+
+    <!-- View Tree cho Tier -->
+    <record id="view_crm_fnb_customer_tier_tree" model="ir.ui.view">
+        <field name="name">crm.fnb.customer.tier.tree</field>
+        <field name="model">crm.fnb.customer.tier</field>
+        <field name="arch" type="xml">
+            <list string="Phân Hạng Thành Viên">
+                <field name="sequence" readonly="1"/>
+                <field name="name"/>
+                <field name="min_amount"/>
+                <field name="min_order_count"/>
+                <field name="condition_logic"/>
+                <field name="churn_risk_weight"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- View Form cho Tier -->
+    <record id="view_crm_fnb_customer_tier_form" model="ir.ui.view">
+        <field name="name">crm.fnb.customer.tier.form</field>
+        <field name="model">crm.fnb.customer.tier</field>
+        <field name="arch" type="xml">
+            <form string="Phân Hạng Thành Viên">
+                <sheet>
+                    <widget name="web_ribbon" title="Đã lưu trữ" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="active" invisible="1"/>
+                    <div class="oe_title">
+                        <label for="name" class="oe_edit_only" string="Tên Hạng"/>
+                        <h1><field name="name" placeholder="Vd: VIP..."/></h1>
+                        <label for="ribbon_theme" class="oe_edit_only"/>
+                        <field name="ribbon_theme" widget="radio" options="{'horizontal': true}"/>
+                    </div>
+                    <group>
+                        <group string="Điều kiện Thăng hạng">
+                            <field name="min_amount"/>
+                            <field name="min_order_count"/>
+                            <field name="condition_logic"/>
+                            <field name="sequence" readonly="1"/>
+                        </group>
+                        <group string="Cảnh báo Thăng hạng (Alert Margin)">
+                            <field name="alert_amount_margin"/>
+                            <field name="alert_order_margin"/>
+                        </group>
+                        <group string="Điều biến Rủi ro Rời bỏ (DS-CCRE Ngày 3)">
+                            <field name="churn_risk_weight"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_crm_fnb_customer_tier" model="ir.actions.act_window">
+        <field name="name">Phân Hạng Thành Viên</field>
+        <field name="res_model">crm.fnb.customer.tier</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_crm_fnb_customer_tier_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Chưa có cấu hình Phân Hạng Thành Viên nào.
+            </p>
+            <p>
+                Thiết lập ngưỡng chi tiêu tích lũy, số đơn hàng POS tối thiểu và biên độ cảnh báo sắp thăng hạng cho từng cấp thành viên F&amp;B.
+            </p>
+        </field>
+    </record>
+</odoo>
+

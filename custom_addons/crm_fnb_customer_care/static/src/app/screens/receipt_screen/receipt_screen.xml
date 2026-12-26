@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates id="template" xml:space="preserve">
+    <t t-name="crm_fnb_customer_care.ReceiptScreen" t-inherit="point_of_sale.ReceiptScreen" t-inherit-mode="extension">
+        <xpath expr="//input[hasclass('send-receipt-email-input')]/.." position="replace">
+            <div class="d-flex">
+                <input type="text"
+                       class="send-receipt-email-input o_input position-relative p-3 border border-end-0 rounded-start-2 text-body"
+                       t-attf-placeholder="e.g. john.doe@mail.com"
+                       t-model="state.email"
+                       t-on-input="(ev) => this.onEmailInput(ev)"
+                       t-on-keydown="(ev) => this.onEmailKeydown(ev)" />
+                <div>
+                    <button t-att-style="`width: ${this.ui.isSmall ? '4rem' : '8rem'}`"
+                            class="btn btn-primary btn-lg lh-lg rounded-start-0 h-100 send-receipt-email-btn"
+                            t-att-class="{ 'opacity-50': !isValidEmail }"
+                            t-on-click="() => this.actionSendReceiptOnEmail()">
+                        <i t-attf-class="fa {{sendReceipt.status === 'loading' and sendReceipt.lastArgs?.[0]?.name === 'Email' ? 'fa-fw fa-spin fa-circle-o-notch' : 'fa-paper-plane'}}" />
+                    </button>
+                </div>
+            </div>
+        </xpath>
+    </t>
+</templates>
+

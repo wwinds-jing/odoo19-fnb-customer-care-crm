@@ -1,0 +1,357 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <!-- Customer Tiers -->
+        <record id="tier_vip" model="crm.fnb.customer.tier">
+            <field name="name">VIP</field>
+            <field name="sequence">10</field>
+            <field name="min_amount">5000000</field>
+            <field name="min_order_count">20</field>
+            <field name="condition_logic">or</field>
+            <field name="ribbon_theme">bg-warning</field>
+            <field name="churn_risk_weight">1.25</field>
+        </record>
+        
+        <record id="tier_loyal" model="crm.fnb.customer.tier">
+            <field name="name">Loyal</field>
+            <field name="sequence">20</field>
+            <field name="min_amount">1000000</field>
+            <field name="min_order_count">5</field>
+            <field name="condition_logic">or</field>
+            <field name="ribbon_theme">bg-primary</field>
+            <field name="churn_risk_weight">1.10</field>
+        </record>
+        
+        <record id="tier_new" model="crm.fnb.customer.tier">
+            <field name="name">New</field>
+            <field name="sequence">30</field>
+            <field name="min_amount">0</field>
+            <field name="min_order_count">0</field>
+            <field name="condition_logic">or</field>
+            <field name="ribbon_theme">bg-success</field>
+            <field name="churn_risk_weight">1.00</field>
+        </record>
+
+        <!-- Downgrade Rules -->
+        <record id="rule_down_1" model="crm.fnb.downgrade.rule">
+            <field name="inactive_months">3</field>
+            <field name="action_type">down_1_level</field>
+        </record>
+
+        <record id="rule_reset" model="crm.fnb.downgrade.rule">
+            <field name="inactive_months">12</field>
+            <field name="action_type">reset_to_new</field>
+        </record>
+    </data>
+
+    <data noupdate="0">
+        <!-- Tự động chuẩn hóa lại sequence (10, 20, 30...) cho các Hạng hiện có khi nâng cấp module -->
+        <function model="crm.fnb.customer.tier" name="_reorder_tiers_sequence"/>
+
+        <!-- ===== GÓI NGÀY 2: MẪU KHẢO SÁT THEO NGỮ CẢNH & MẪU THƯ CẢM ƠN TRI ÂN ===== -->
+        <record id="survey_tpl_default_dinein" model="crm.fnb.survey.template">
+            <field name="name">Mẫu Khảo Sát Trải Nghiệm Tại Bàn (Dine-in &amp; Mặc định Fallback)</field>
+            <field name="code">TPL_SURVEY_DINEIN</field>
+            <field name="sequence">10</field>
+            <field name="template_type">survey</field>
+            <field name="channel_context">dine_in</field>
+            <field name="is_default" eval="True"/>
+            <field name="email_subject">Nhà hàng {chi_nhanh} chân thành cảm ơn Quý khách {ten_khach_hang}</field>
+            <field name="intro_message"><![CDATA[
+                <p>Kính gửi <b>{ten_khach_hang}</b>,</p>
+                <p>Cảm ơn Quý khách đã dùng bữa tại <b>{chi_nhanh}</b> vào ngày {ngay_dung_bua}. Chúng tôi rất mong nhận được những chia sẻ quý báu từ Quý khách để không ngừng nâng cao chất lượng món ăn và dịch vụ mỗi ngày.</p>
+            ]]></field>
+            <field name="csat_question">1. Quý khách đánh giá thế nào về hương vị món ăn, không gian và chất lượng phục vụ hôm nay?</field>
+            <field name="nps_question">2. Trên thang điểm 0 – 10, Quý khách có sẵn lòng giới thiệu nhà hàng cho bạn bè hoặc người thân không?</field>
+            <field name="feedback_placeholder">Chia sẻ thêm cảm nhận của Quý khách về món ăn hoặc cung cách phục vụ...</field>
+        </record>
+
+        <record id="survey_tpl_delivery" model="crm.fnb.survey.template">
+            <field name="name">Mẫu Khảo Sát Đơn Giao Hàng (Delivery / App)</field>
+            <field name="code">TPL_SURVEY_DELIVERY</field>
+            <field name="sequence">20</field>
+            <field name="template_type">survey</field>
+            <field name="channel_context">delivery</field>
+            <field name="is_default" eval="False"/>
+            <field name="email_subject">Đánh giá chất lượng đóng gói &amp; món ăn giao từ {chi_nhanh}</field>
+            <field name="intro_message"><![CDATA[
+                <p>Kính gửi <b>{ten_khach_hang}</b>,</p>
+                <p>Cảm ơn Quý khách đã đặt món tại <b>{chi_nhanh}</b>. Chúng tôi rất mong nhận được đánh giá nhanh của Quý khách để không ngừng hoàn thiện chất lượng giao hàng.</p>
+            ]]></field>
+            <field name="csat_question">1. Quý khách hài lòng ở mức nào về tốc độ giao món, quy cách đóng gói và hương vị khi nhận được?</field>
+            <field name="nps_question">2. Trên thang điểm 0 – 10, Quý khách có sẵn lòng đặt món lại hoặc giới thiệu cho bạn bè không?</field>
+            <field name="feedback_placeholder">Góp ý thêm về thời gian giao hàng hoặc tình trạng đóng gói món ăn...</field>
+        </record>
+
+        <record id="survey_tpl_booking" model="crm.fnb.survey.template">
+            <field name="name">Mẫu Khảo Sát Đặt Bàn / Hotline / Chăm Sóc Hậu Mãi</field>
+            <field name="code">TPL_SURVEY_BOOKING</field>
+            <field name="sequence">30</field>
+            <field name="template_type">survey</field>
+            <field name="channel_context">booking</field>
+            <field name="is_default" eval="False"/>
+            <field name="email_subject">Thư thăm hỏi &amp; Lắng nghe ý kiến từ Ban Quản lý {chi_nhanh}</field>
+            <field name="intro_message"><![CDATA[
+                <p>Kính gửi <b>{ten_khach_hang}</b>,</p>
+                <p>Cảm ơn Quý khách đã liên hệ với <b>{chi_nhanh}</b>. Đội ngũ Chăm sóc Khách hàng rất mong nhận được những góp ý chân thành từ Quý khách về trải nghiệm hỗ trợ vừa qua.</p>
+            ]]></field>
+            <field name="csat_question">1. Quý khách đánh giá thế nào về tốc độ phản hồi, sự chu đáo và thái độ hỗ trợ của đội ngũ nhà hàng?</field>
+            <field name="nps_question">2. Trên thang điểm 0 – 10, Quý khách có sẵn lòng tiếp tục tin tưởng đồng hành cùng chuỗi nhà hàng không?</field>
+            <field name="feedback_placeholder">Chia sẻ thêm cảm nhận của bạn về sự hỗ trợ của Ban Quản lý...</field>
+        </record>
+
+        <record id="survey_tpl_thank_you" model="crm.fnb.survey.template">
+            <field name="name">Mẫu Thư Cảm Ơn Tri Ân Khách Hàng (Khen ngợi / Góp ý tích cực)</field>
+            <field name="code">TPL_THANK_YOU_DEFAULT</field>
+            <field name="sequence">5</field>
+            <field name="template_type">thank_you</field>
+            <field name="channel_context">all</field>
+            <field name="is_default" eval="True"/>
+            <field name="email_subject">Thư cảm ơn chân thành từ Ban Quản lý {chi_nhanh} gửi đến {ten_khach_hang}</field>
+            <field name="intro_message"><![CDATA[
+                <p>Kính gửi <b>{ten_khach_hang}</b>,</p>
+                <p>Thay mặt toàn thể đội ngũ nhân viên tại <b>{chi_nhanh}</b>, chúng tôi xin gửi lời cảm ơn chân thành và sâu sắc nhất trước những chia sẻ quý báu của Quý khách (ngày {ngay_dung_bua}).</p>
+                <p>Sự hài lòng và yêu mến của Quý khách chính là nguồn động lực lớn nhất để tập thể bếp và phục vụ của nhà hàng không ngừng hoàn thiện mỗi ngày.</p>
+                <p>Rất mong sớm được đón tiếp và phục vụ <b>{ten_khach_hang}</b> trong những bữa ăn ấm cúng tiếp theo!</p>
+                <p>Trân trọng,<br/><b>Ban Quản Lý {chi_nhanh}</b></p>
+            ]]></field>
+        </record>
+
+        <!-- Điểm 2.2 (Tab 2 Phase 2): Mẫu Thư Chúc Mừng Sinh Nhật Khách Hàng -->
+        <record id="survey_tpl_birthday" model="crm.fnb.survey.template">
+            <field name="name">Mẫu Thư Chúc Mừng Sinh Nhật Khách Hàng (Birthday Care)</field>
+            <field name="code">TPL_BIRTHDAY_DEFAULT</field>
+            <field name="sequence">1</field>
+            <field name="template_type">birthday</field>
+            <field name="channel_context">all</field>
+            <field name="is_default" eval="True"/>
+            <field name="email_subject">Chúc mừng sinh nhật {ten_khach_hang}! Quà tặng tri ân đặc biệt từ {chi_nhanh}</field>
+            <field name="intro_message"><![CDATA[
+                <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #333;">
+                    <p>Kính gửi <b>{ten_khach_hang}</b>,</p>
+                    <p>Nhân dịp sinh nhật của Quý khách, toàn thể đội ngũ <b>{chi_nhanh}</b> xin gửi lời chúc mừng chân thành và ấm áp nhất!</p>
+                    <p>Chúc Quý khách một tuổi mới luôn ngập tràn niềm vui, sức khỏe và nhiều trải nghiệm ẩm thực đáng nhớ bên những người thân yêu.</p>
+                    <p style="background-color: #fdf2e9; padding: 15px; border-left: 4px solid #e67e22; border-radius: 4px;">
+                        🎁 <b>Món quà sinh nhật đặc biệt dành riêng cho bạn:</b><br/>
+                        Quý khách xuất trình email này tại bất kỳ chi nhánh nào thuộc <b>{chi_nhanh}</b> trong suốt <b>Tháng Sinh Nhật</b> để nhận ngay 1 phần bánh kem / món tráng miệng đặc biệt và ưu đãi giảm giá độc quyền!
+                    </p>
+                    <p>Rất hân hạnh được phục vụ Quý khách trong bữa tiệc sinh nhật ấm cúng!</p>
+                    <p>Trân trọng,<br/><b>Ban Quản Lý &amp; Đội ngũ Chăm Sóc Khách Hàng {chi_nhanh}</b></p>
+                </div>
+            ]]></field>
+        </record>
+
+        <!-- L16: Mẫu Thư Kỷ Niệm Mốc Năm Đầu (Milestone Care) -->
+        <record id="survey_tpl_milestone" model="crm.fnb.survey.template">
+            <field name="name">Mẫu Thư Kỷ Niệm Mốc Năm Đầu (Milestone Care)</field>
+            <field name="code">TPL_MILESTONE_DEFAULT</field>
+            <field name="sequence">2</field>
+            <field name="template_type">milestone</field>
+            <field name="channel_context">all</field>
+            <field name="is_default" eval="True"/>
+            <field name="email_subject">[Tri Ân F&amp;B] Chúc mừng {ten_khach_hang} tròn {so_ngay} ngày đồng hành cùng {chi_nhanh}!</field>
+            <field name="intro_message"><![CDATA[
+                <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #333;">
+                    <p>Kính gửi <b>{ten_khach_hang}</b>,</p>
+                    <p>Hôm nay là một cột mốc vô cùng ý nghĩa khi bạn đã đồng hành cùng <b>{chi_nhanh}</b> tròn <b>{so_ngay} ngày</b> (kể từ ngày {ngay_gia_nhap}).</p>
+                    <p>Sự hiện diện và tin tưởng của bạn chính là niềm vinh hạnh to lớn và nguồn cảm hứng để đội ngũ nhà hàng chúng tôi không ngừng nỗ lực nâng tầm chất lượng món ăn và dịch vụ mỗi ngày.</p>
+                    <p style="background-color: #f0f7fb; padding: 15px; border-left: 4px solid #3498db; border-radius: 4px;">
+                        🌟 <b>Đặc quyền tri ân mốc đồng hành ({hang_thanh_vien}):</b><br/>
+                        Nhà hàng trân trọng gửi tặng bạn ưu đãi giảm giá độc quyền cho lần dùng bữa tiếp theo khi xuất trình thông điệp này tại quầy thu ngân.
+                    </p>
+                    <p>Cảm ơn bạn đã luôn là một phần thân thương trong gia đình ẩm thực của chúng tôi!</p>
+                    <p>Trân trọng,<br/><b>Ban Quản Lý &amp; Đội ngũ Chăm Sóc Khách Hàng {chi_nhanh}</b></p>
+                </div>
+            ]]></field>
+        </record>
+
+        <!-- L16: Mẫu Thư Cảnh Báo Sắp Rớt Hạng (Downgrade Warning) -->
+        <record id="survey_tpl_downgrade_warning" model="crm.fnb.survey.template">
+            <field name="name">Mẫu Thư Cảnh Báo Sắp Rớt Hạng (Retention Warning)</field>
+            <field name="code">TPL_DOWNGRADE_WARNING_DEFAULT</field>
+            <field name="sequence">3</field>
+            <field name="template_type">downgrade_warning</field>
+            <field name="channel_context">all</field>
+            <field name="is_default" eval="True"/>
+            <field name="email_subject">[Thông Báo Quan Trọng] Giữ vững đặc quyền Hạng {hang_hien_tai} tại {chi_nhanh}</field>
+            <field name="intro_message"><![CDATA[
+                <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #333;">
+                    <p>Kính gửi <b>{ten_khach_hang}</b>,</p>
+                    <p>Hệ thống F&amp;B ghi nhận bạn đã không phát sinh giao dịch ẩm thực trong <b>{so_ngay_khong_mua} ngày</b> qua tại <b>{chi_nhanh}</b>.</p>
+                    <p style="background-color: #fef9e7; padding: 15px; border-left: 4px solid #f39c12; border-radius: 4px;">
+                        ⚠️ <b>Lưu ý quan trọng về quyền lợi thành viên:</b><br/>
+                        Bạn còn khoảng <b>{so_ngay_con_lai} ngày</b> nữa (hạn chót dự kiến: <b>{ngay_het_han}</b>) để duy trì đặc quyền Hạng <b>{hang_hien_tai}</b>.<br/>
+                        Nếu không phát sinh đơn hàng mới trước hạn này, hạng thành viên dự kiến sẽ tự động chuyển sang <b>{hang_du_kien}</b>.
+                    </p>
+                    <p>Hãy ghé ngay các chi nhánh nhà hàng gần nhất hoặc đặt món trực tuyến để tiếp tục tận hưởng trọn vẹn các đặc quyền ưu đãi dành riêng cho bạn!</p>
+                    <p>Trân trọng,<br/><b>Ban Quản Lý F&amp;B Customer Care</b></p>
+                </div>
+            ]]></field>
+        </record>
+
+        <!-- ===== LOẠI YÊU CẦU MẶC ĐỊNH CHO 3 LUỒNG ĐÓNG VÉ ===== -->
+        <record id="ticket_type_qr_feedback" model="crm.fnb.ticket.type">
+            <field name="name">Đánh giá Trải nghiệm qua Mã QR (Chờ phân loại)</field>
+            <field name="code">qr_feedback</field>
+            <field name="sequence">5</field>
+            <field name="sla_hours">24.0</field>
+            <field name="incident_severity_weight">1.25</field>
+            <field name="action_on_close">none</field>
+            <field name="description">Vé sự cố tự động khởi tạo từ khảo sát quét mã QR của thực khách tại bàn hoặc trên bill POS. Quản lý chi nhánh sau khi liên hệ hòa giải sẽ cập nhật lại nguyên nhân thực tế (Chất lượng món, Tốc độ phục vụ hoặc Cơ sở vật chất).</field>
+            <field name="resolution_keywords">Đã gọi điện / liên hệ trực tiếp xin lỗi thực khách
+Đã xác minh bill POS &amp; phân loại lại nguyên nhân gốc
+Đã trao đổi bếp/phục vụ rút kinh nghiệm ca làm việc
+Đã giải thích rõ và khách hàng đã thông cảm
+Ghi nhận ưu tiên chăm sóc đặc biệt lần ghé sau
+Đã hoàn tất đối soát và đóng hồ sơ phản hồi QR</field>
+        </record>
+
+        <record id="ticket_type_complaint_food" model="crm.fnb.ticket.type">
+            <field name="name">Khiếu nại Chất lượng Món &amp; Đồ uống</field>
+            <field name="sequence">10</field>
+            <field name="sla_hours">2.0</field>
+            <field name="incident_severity_weight">1.20</field>
+            <field name="action_on_close">send_survey</field>
+            <field name="description">Phản ánh về hương vị, định lượng, nhiệt độ món ăn hoặc sai công thức.</field>
+            <field name="resolution_keywords">Đổi mới / làm lại món đạt chuẩn ngay tại bàn
+Điều chỉnh gia vị / độ nóng theo đúng khẩu vị khách
+Miễn phí / hủy món lỗi trên hóa đơn POS
+Quản lý trực tiếp xin lỗi và kiểm tra mẫu tại bếp
+Chấn chỉnh bếp/bar tuân thủ đúng định lượng công thức
+Tặng món tráng miệng / đồ uống thay lời xin lỗi</field>
+        </record>
+
+        <record id="ticket_type_delay" model="crm.fnb.ticket.type">
+            <field name="name">Ra món chậm / Nhầm món</field>
+            <field name="sequence">15</field>
+            <field name="sla_hours">2.0</field>
+            <field name="incident_severity_weight">1.10</field>
+            <field name="action_on_close">send_survey</field>
+            <field name="description">Khách chờ lâu hơn 30 phút giờ cao điểm hoặc nhân viên mang nhầm món của bàn khác.</field>
+            <field name="resolution_keywords">Ưu tiên bếp làm gấp và ra đúng món ngay lập tức
+Thu hồi món nhầm và bù đúng món khách đã đặt
+Quản lý trực tiếp xin lỗi và thông báo thời gian chờ
+Miễn phí / giảm trừ món ra chậm trên bill
+Phục vụ nước/món khai vị nhẹ trong lúc chờ đợi
+Nhắc nhở quy trình kiểm bill giữa phục vụ và bếp</field>
+        </record>
+
+        <record id="ticket_type_incident_hygiene" model="crm.fnb.ticket.type">
+            <field name="name">Sự cố Vệ sinh / Dị vật / Thái độ phục vụ</field>
+            <field name="sequence">20</field>
+            <field name="sla_hours">1.0</field>
+            <field name="incident_severity_weight">1.30</field>
+            <field name="action_on_close">send_survey</field>
+            <field name="description">Sự cố nghiêm trọng: có dị vật trong món ăn, an toàn vệ sinh thực phẩm, hoặc nhân viên cãi khách.</field>
+            <field name="resolution_keywords">Quản lý trực tiếp xin lỗi khẩn cấp tại bàn
+Hủy món sự cố và miễn phí toàn bộ món liên quan
+Niêm phong kiểm tra nguồn nguyên liệu &amp; vệ sinh khu bếp
+Đổi bàn / tổng vệ sinh ngay khu vực khách ngồi
+Lập biên bản nhắc nhở &amp; đào tạo lại thái độ nhân viên
+Báo cáo sự cố nghiêm trọng lên Quản lý Vận hành (OM)</field>
+        </record>
+
+        <record id="ticket_type_minor" model="crm.fnb.ticket.type">
+            <field name="name">Vận hành nhẹ (Khăn lạnh, đá tan, bàn ghế)</field>
+            <field name="sequence">25</field>
+            <field name="sla_hours">4.0</field>
+            <field name="incident_severity_weight">1.00</field>
+            <field name="action_on_close">send_survey</field>
+            <field name="description">Yêu cầu nhỏ trong quá trình dùng bữa: thêm khăn lạnh, thêm đá, chỉnh điều hòa.</field>
+            <field name="resolution_keywords">Đã bổ sung ngay khăn lạnh / đá / dụng cụ ăn uống
+Đã điều chỉnh nhiệt độ điều hòa &amp; ánh sáng phù hợp
+Đã hỗ trợ đổi bàn / sắp xếp lại chỗ ngồi thoáng hơn
+Đã kiểm tra lại âm lượng nhạc theo yêu cầu khách
+Nhắc nhân viên chủ động quan sát bàn định kỳ</field>
+        </record>
+
+        <record id="ticket_type_Praise_feedback" model="crm.fnb.ticket.type">
+            <field name="name">Khen ngợi / Góp ý Tri ân</field>
+            <field name="sequence">40</field>
+            <field name="sla_hours">24.0</field>
+            <field name="action_on_close">send_thank_you</field>
+            <field name="survey_template_id" ref="survey_tpl_thank_you"/>
+            <field name="description">Lời khen ngợi nhân viên, món ăn hoặc góp ý thiện chí từ khách hàng (Chỉ gửi Thư cảm ơn, không gửi khảo sát).</field>
+            <field name="resolution_keywords">Đã gửi lời cảm ơn chân thành tới thực khách
+Đã tuyên dương nhân viên/ca làm việc được khách khen
+Đã chia sẻ lời khen tới đội ngũ bếp &amp; phục vụ chi nhánh
+Đã ghi nhận góp ý thiện chí để cải thiện thực đơn/dịch vụ
+Đề xuất khen thưởng nội bộ nhân viên xuất sắc</field>
+        </record>
+
+        <record id="ticket_type_internal_issue" model="crm.fnb.ticket.type">
+            <field name="name">Sự vụ Nội bộ / Kỹ thuật Chi nhánh</field>
+            <field name="sequence">50</field>
+            <field name="sla_hours">12.0</field>
+            <field name="action_on_close">none</field>
+            <field name="description">Sự cố nội bộ quầy thu ngân, thiết bị hoặc vận hành nội bộ (Đóng trực tiếp, không gửi email cho khách).</field>
+            <field name="resolution_keywords">Đã khắc phục sự cố máy POS / máy in bill tại quầy
+Đã kiểm tra ổn định đường truyền mạng / Wifi chi nhánh
+Đã điều phối bổ sung vật tư / nguyên liệu thiếu hụt
+Đã bàn giao bộ phận kỹ thuật / bảo trì xử lý dứt điểm
+Đã cập nhật quy trình phối hợp nội bộ ca trực</field>
+        </record>
+    </data>
+
+    <data noupdate="1">
+        <!-- ===== THIẾT LẬP VẬN HÀNH PERSISTENT SINGLETON & MỐC NĂM ĐẦU ===== -->
+        <record id="default_crm_fnb_operational_config" model="crm.fnb.operational.config">
+            <field name="name">Thiết Lập Vận Hành F&amp;B CRM</field>
+            <field name="courtesy_freeze_enabled" eval="True"/>
+            <field name="courtesy_freeze_start">21.0</field>
+            <field name="courtesy_freeze_end">8.5</field>
+            <field name="qr_static_default_rotation_days">30</field>
+            <field name="qr_grace_period_hours">24</field>
+            <field name="auto_create_customer_from_survey" eval="True"/>
+            <field name="milestone_auto_email" eval="False"/>
+            <field name="milestone_template_id" ref="survey_tpl_milestone"/>
+            <field name="birthday_lead_days">3</field>
+            <field name="birthday_auto_email" eval="False"/>
+            <field name="birthday_template_id" ref="survey_tpl_birthday"/>
+            <field name="downgrade_warning_enabled" eval="True"/>
+            <field name="downgrade_warning_days">30</field>
+            <field name="downgrade_warning_template_id" ref="survey_tpl_downgrade_warning"/>
+        </record>
+
+        <!-- 4 Mốc Kỷ Niệm Chuẩn F&B (L18 Dynamic Rule Engine: 30, 90, 180, 365 Ngày) -->
+        <record id="milestone_rule_1_month" model="crm.fnb.milestone.rule">
+            <field name="sequence">10</field>
+            <field name="name">Kỷ niệm 1 tháng</field>
+            <field name="interval_number">1</field>
+            <field name="interval_unit">months</field>
+            <field name="effective_days">30</field>
+            <field name="config_id" ref="default_crm_fnb_operational_config"/>
+            <field name="note">Tri ân tháng đầu tiên gia nhập thành viên</field>
+        </record>
+
+        <record id="milestone_rule_3_months" model="crm.fnb.milestone.rule">
+            <field name="sequence">20</field>
+            <field name="name">Kỷ niệm 3 tháng</field>
+            <field name="interval_number">3</field>
+            <field name="interval_unit">months</field>
+            <field name="effective_days">90</field>
+            <field name="config_id" ref="default_crm_fnb_operational_config"/>
+            <field name="note">Tri ân quý đầu tiên đồng hành</field>
+        </record>
+
+        <record id="milestone_rule_6_months" model="crm.fnb.milestone.rule">
+            <field name="sequence">30</field>
+            <field name="name">Kỷ niệm 6 tháng</field>
+            <field name="interval_number">6</field>
+            <field name="interval_unit">months</field>
+            <field name="effective_days">180</field>
+            <field name="config_id" ref="default_crm_fnb_operational_config"/>
+            <field name="note">Tri ân nửa năm gắn bó thân thiết</field>
+        </record>
+
+        <record id="milestone_rule_1_year" model="crm.fnb.milestone.rule">
+            <field name="sequence">40</field>
+            <field name="name">Kỷ niệm 1 năm</field>
+            <field name="interval_number">12</field>
+            <field name="interval_unit">months</field>
+            <field name="effective_days">365</field>
+            <field name="config_id" ref="default_crm_fnb_operational_config"/>
+            <field name="note">Tri ân tròn 1 năm đồng hành cùng F&amp;B</field>
+        </record>
+    </data>
+</odoo>

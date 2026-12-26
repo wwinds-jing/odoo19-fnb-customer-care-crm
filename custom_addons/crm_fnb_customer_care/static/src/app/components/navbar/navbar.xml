@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates id="template" xml:space="preserve">
+    <t t-name="crm_fnb_customer_care.Navbar" t-inherit="point_of_sale.Navbar" t-inherit-mode="extension">
+        <xpath expr="//div[hasclass('pos-burger-menu-items')]" position="inside">
+            <DropdownItem onSelected="() => this.clickQuickTicket()">
+                <i class="fa fa-life-ring me-2 text-warning"/>
+                Báo sự cố F&amp;B
+            </DropdownItem>
+        </xpath>
+    </t>
+</templates>
+

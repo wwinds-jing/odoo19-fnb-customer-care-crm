@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="0">
+        <!-- 1. Cronjob 2h sáng (19:00 UTC): Tự động Đối soát & Thăng hạng Vét toàn chuỗi -->
+        <record id="ir_cron_upgrade_customer_tiers" model="ir.cron">
+            <field name="name">F&amp;B CRM: Đối Soát &amp; Thăng Hạng Vét Toàn Chuỗi (02:00 AM Reconciliation)</field>
+            <field name="user_id" ref="base.user_root"/>
+            <field name="model_id" ref="base.model_res_partner"/>
+            <field name="state">code</field>
+            <field name="code">model._cron_upgrade_customer_tiers()</field>
+            <field name="interval_number">1</field>
+            <field name="interval_type">days</field>
+            <field name="active" eval="True"/>
+            <field name="priority">1</field>
+            <field name="nextcall" eval="(datetime.now().replace(hour=19, minute=0, second=0) + timedelta(days=0)).strftime('%Y-%m-%d %H:%M:%S')"/>
+        </record>
+
+        <!-- 1B. Cronjob 15 phút: Nâng Hạng Nhanh Khách Có Đơn Mới (Micro-batch 15m) -->
+        <record id="ir_cron_micro_batch_upgrade_tiers" model="ir.cron">
+            <field name="name">F&amp;B CRM: Nâng Hạng Nhanh Khách Có Đơn Mới (Micro-batch 15m)</field>
+            <field name="user_id" ref="base.user_root"/>
+            <field name="model_id" ref="base.model_res_partner"/>
+            <field name="state">code</field>
+            <field name="code">model._cron_micro_batch_upgrade_tiers()</field>
+            <field name="interval_number">15</field>
+            <field name="interval_type">minutes</field>
+            <field name="active" eval="True"/>
+            <field name="priority">5</field>
+        </record>
+
+        <!-- 2. Cronjob 2h sáng (19:00 UTC): Tự động Hạ hạng Khách hàng không hoạt động -->
+        <record id="ir_cron_downgrade_customer_tiers" model="ir.cron">
+            <field name="name">F&amp;B CRM: Quét Giáng Hạng Khách Vắng Mặt (02:00 AM Downgrade)</field>
+            <field name="user_id" ref="base.user_root"/>
+            <field name="model_id" ref="base.model_res_partner"/>
+            <field name="state">code</field>
+            <field name="code">model._cron_downgrade_customer_tiers()</field>
+            <field name="interval_number">1</field>
+            <field name="interval_type">days</field>
+            <field name="active" eval="True"/>
+            <field name="priority">10</field>
+            <field name="nextcall" eval="(datetime.now().replace(hour=19, minute=0, second=0) + timedelta(days=0)).strftime('%Y-%m-%d %H:%M:%S')"/>
+        </record>
+
+        <!-- 3. Cronjob mỗi giờ: Leo thang vé quá hạn SLA lên OM (tạm hoãn nếu vé đang có lịch hẹn khách) -->
+        <record id="ir_cron_escalate_overdue_tickets" model="ir.cron">
+            <field name="name">Customer Care: Escalate Overdue Tickets to OM (Hourly)</field>
+            <field name="user_id" ref="base.user_root"/>
+            <field name="model_id" ref="model_crm_fnb_ticket"/>
+            <field name="state">code</field>
+            <field name="code">model._cron_escalate_overdue_tickets()</field>
+            <field name="interval_number">1</field>
+            <field name="interval_type">hours</field>
+            <field name="active" eval="True"/>
+            <field name="priority">20</field>
+        </record>
+
+        <!-- 4. Cronjob hàng đêm: Tự động đóng vé khảo sát quá 3 ngày không phản hồi (TC-AUTOCLOSE-01) -->
+        <record id="ir_cron_auto_close_unanswered_surveys" model="ir.cron">
+            <field name="name">F&amp;B CRM: Tự động đóng vé khảo sát quá hạn (Auto-close Unanswered Surveys)</field>
+            <field name="user_id" ref="base.user_root"/>
+            <field name="model_id" ref="model_crm_fnb_ticket"/>
+            <field name="state">code</field>
+            <field name="code">model._cron_auto_close_unanswered_surveys()</field>
+            <field name="interval_number">1</field>
+            <field name="interval_type">days</field>
+            <field name="active" eval="True"/>
+            <field name="priority">30</field>
+            <field name="nextcall" eval="(datetime.now().replace(hour=18, minute=0, second=0) + timedelta(days=1)).strftime('%Y-%m-%d %H:%M:%S')"/>
+        </record>
+
+        <!-- 5. Cronjob hàng ngày: Quét Chăm Sóc Sinh Nhật Khách Hàng (Tab 2 Phase 2) -->
+        <record id="ir_cron_process_birthday_care" model="ir.cron">
+            <field name="name">F&amp;B CRM: Quét Chăm Sóc Sinh Nhật Khách Hàng (Birthday Care)</field>
+            <field name="user_id" ref="base.user_root"/>
+            <field name="model_id" ref="base.model_res_partner"/>
+            <field name="state">code</field>
+            <field name="code">model._cron_process_birthday_care()</field>
+            <field name="interval_number">1</field>
+            <field name="interval_type">days</field>
+            <field name="active" eval="True"/>
+            <field name="priority">15</field>
+            <field name="nextcall" eval="(datetime.now().replace(hour=1, minute=0, second=0) + timedelta(days=1)).strftime('%Y-%m-%d %H:%M:%S')"/>
+        </record>
+
+        <!-- 6. Cronjob hàng ngày: Cảnh Báo Trước 30 Ngày Rớt Hạng Khách Hàng (Tab 2 Phase 2) -->
+        <record id="ir_cron_check_downgrade_warnings" model="ir.cron">
+            <field name="name">F&amp;B CRM: Cảnh Báo Trước Rớt Hạng 30 Ngày (Pre-Downgrade Warning)</field>
+            <field name="user_id" ref="base.user_root"/>
+            <field name="model_id" ref="base.model_res_partner"/>
+            <field name="state">code</field>
+            <field name="code">model._cron_check_downgrade_warnings()</field>
+            <field name="interval_number">1</field>
+            <field name="interval_type">days</field>
+            <field name="active" eval="True"/>
+            <field name="priority">16</field>
+            <field name="nextcall" eval="(datetime.now().replace(hour=1, minute=30, second=0) + timedelta(days=1)).strftime('%Y-%m-%d %H:%M:%S')"/>
+        </record>
+
+        <!-- 7. Cronjob hàng ngày: Quét Chăm Sóc Mốc Kỷ Niệm Năm Đầu (Tab 1 Phase 2) -->
+        <record id="ir_cron_check_first_year_milestones" model="ir.cron">
+            <field name="name">F&amp;B CRM: Quét Mốc Kỷ Niệm Năm Đầu (First Year Milestone Care)</field>
+            <field name="user_id" ref="base.user_root"/>
+            <field name="model_id" ref="base.model_res_partner"/>
+            <field name="state">code</field>
+            <field name="code">model._cron_check_first_year_milestones()</field>
+            <field name="interval_number">1</field>
+            <field name="interval_type">days</field>
+            <field name="active" eval="True"/>
+            <field name="priority">17</field>
+            <field name="nextcall" eval="(datetime.now().replace(hour=2, minute=0, second=0) + timedelta(days=1)).strftime('%Y-%m-%d %H:%M:%S')"/>
+        </record>
+
+        <!-- 8. Cronjob hàng đêm: Tự động xoay vòng mã QR Tĩnh Chi Nhánh có chuyển tiếp (Gói 4 Phase 2) -->
+        <record id="ir_cron_auto_rotate_branch_qr" model="ir.cron">
+            <field name="name">F&amp;B CRM: Tự Động Xoay Vòng QR Tĩnh Chi Nhánh (Chế Độ Chuyển Tiếp)</field>
+            <field name="user_id" ref="base.user_root"/>
+            <field name="model_id" ref="model_fnb_branch"/>
+            <field name="state">code</field>
+            <field name="code">model._cron_auto_rotate_branch_qr()</field>
+            <field name="interval_number">1</field>
+            <field name="interval_type">days</field>
+            <field name="active" eval="True"/>
+            <field name="priority">25</field>
+            <field name="nextcall" eval="(datetime.now().replace(hour=17, minute=0, second=0) + timedelta(days=1)).strftime('%Y-%m-%d %H:%M:%S')"/>
+        </record>
+
+        <!-- 9. Cronjob hàng đêm: Tự động đánh giá chốt trạng thái & khóa vĩnh viễn KPI hết thời hạn đối soát (L14) -->
+        <record id="ir_cron_evaluate_kpi_targets" model="ir.cron">
+            <field name="name">F&amp;B CRM: Đánh Giá &amp; Khóa Vĩnh Viễn KPI Hết Thời Hạn Đối Soát (00:05 AM KPI Evaluation)</field>
+            <field name="user_id" ref="base.user_root"/>
+            <field name="model_id" ref="model_crm_fnb_kpi_target"/>
+            <field name="state">code</field>
+            <field name="code">model._cron_evaluate_kpi_targets()</field>
+            <field name="interval_number">1</field>
+            <field name="interval_type">days</field>
+            <field name="active" eval="True"/>
+            <field name="priority">28</field>
+            <field name="nextcall" eval="(datetime.now().replace(hour=17, minute=5, second=0) + timedelta(days=1)).strftime('%Y-%m-%d %H:%M:%S')"/>
+        </record>
+    </data>
+</odoo>
+

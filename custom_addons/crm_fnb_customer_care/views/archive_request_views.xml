@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- FORM VIEW -->
+    <record id="view_crm_fnb_archive_request_form" model="ir.ui.view">
+        <field name="name">crm.fnb.archive.request.form</field>
+        <field name="model">crm.fnb.archive.request</field>
+        <field name="arch" type="xml">
+            <form string="Phiếu Yêu Cầu Lưu Trữ">
+                <header>
+                    <button name="action_submit" string="Gửi Duyệt" type="object" class="oe_highlight" invisible="state != 'draft'"/>
+                    <button name="action_cancel_draft" string="Hủy Nháp" type="object" class="btn-secondary" invisible="state != 'draft'"/>
+                    
+                    <button name="action_approve" string="Phê Duyệt" type="object" class="btn-success" 
+                            invisible="state != 'submitted' or requester_id == uid" 
+                            groups="crm_fnb_customer_care.group_fnb_om,crm_fnb_customer_care.group_fnb_admin"/>
+                    
+                    <button name="action_reject" string="Từ Chối" type="object" class="btn-danger" 
+                            invisible="state != 'submitted' or requester_id == uid" 
+                            groups="crm_fnb_customer_care.group_fnb_om,crm_fnb_customer_care.group_fnb_admin"/>
+                            
+                    <field name="state" widget="statusbar" statusbar_visible="draft,submitted,approved,rejected"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <div class="d-flex align-items-center mb-1" invisible="not name">
+                            <span class="badge text-bg-secondary font-monospace fs-6 me-2">
+                                <i class="fa fa-archive me-1" title="Mã Phiếu Archive"/>
+                                <field name="name" readonly="1" class="d-inline"/>
+                            </span>
+                            <span class="text-muted small" invisible="id">(Mã phiếu dự kiến - Tự động cấp khi Lưu)</span>
+                        </div>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="ticket_id" options="{'no_open': True}"/>
+                            <field name="ticket_code"/>
+                            <field name="ticket_name"/>
+                            <field name="branch_id"/>
+                        </group>
+                        <group>
+                            <!-- Ngày tạo có sẵn từ Odoo base -->
+                            <field name="requester_id"/>
+                            <field name="create_date" string="Ngày tạo" readonly="1"/>
+                            
+                            <!-- Hiện người duyệt và ngày duyệt khi hết Nháp/Chờ duyệt -->
+                            <field name="approver_id" invisible="state in ('draft', 'submitted')"/>
+                            <field name="approval_date" invisible="state in ('draft', 'submitted')"/>
+                        </group>
+                    </group>
+                    
+                    <!-- Nhóm chứa lý do -->
+                    <group>
+                        <field name="reason" placeholder="Nhập lý do chi tiết vì sao cần lưu trữ ticket này..."/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- LIST VIEW -->
+    <record id="view_crm_fnb_archive_request_tree" model="ir.ui.view">
+        <field name="name">crm.fnb.archive.request.tree</field>
+        <field name="model">crm.fnb.archive.request</field>
+        <field name="arch" type="xml">
+            <list string="Phiếu Yêu Cầu Lưu Trữ" create="false">
+                <field name="name" decoration-bf="1"/>
+                <field name="ticket_code" decoration-bf="1"/>
+                <field name="ticket_name"/>
+                <field name="ticket_id" column_invisible="True"/>
+                <field name="branch_id"/>
+                <field name="requester_id"/>
+                <field name="state" widget="badge" decoration-info="state == 'draft'" decoration-warning="state == 'submitted'" decoration-success="state == 'approved'" decoration-danger="state == 'rejected'" decoration-muted="state == 'cancelled'"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- ACTION 1: Pop-up gọi từ Kanban Card -->
+    <record id="action_create_archive_request" model="ir.actions.act_window">
+        <field name="name">Tạo Yêu Cầu Lưu Trữ</field>
+        <field name="res_model">crm.fnb.archive.request</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="context">{'default_ticket_id': active_id}</field>
+    </record>
+
+    <!-- ACTION 2 & 3: Gọi từ Menu -->
+    <record id="action_my_archive_requests" model="ir.actions.act_window">
+        <field name="name">Yêu Cầu Lưu Trữ Của Tôi</field>
+        <field name="res_model">crm.fnb.archive.request</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('requester_id', '=', uid)]</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Chưa có yêu cầu lưu trữ nào được tạo.
+            </p>
+            <p>
+                Nhân viên CSKH và Quản lý chi nhánh có thể gửi yêu cầu lưu trữ đối với các vé sự cố trùng lặp hoặc cần đóng băng dữ liệu.
+            </p>
+        </field>
+    </record>
+
+    <record id="action_approve_archive_requests" model="ir.actions.act_window">
+        <field name="name">Phiếu Lưu Trữ Chờ Duyệt</field>
+        <field name="res_model">crm.fnb.archive.request</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('state', '=', 'submitted')]</field>
+        <field name="context">{'create': False}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Không có phiếu yêu cầu lưu trữ nào đang chờ duyệt.
+            </p>
+            <p>
+                Danh sách này chỉ hiển thị khi có yêu cầu lưu trữ vé sự cố từ bộ phận CSKH hoặc Quản lý chi nhánh gửi lên.
+            </p>
+        </field>
+    </record>
+</odoo>

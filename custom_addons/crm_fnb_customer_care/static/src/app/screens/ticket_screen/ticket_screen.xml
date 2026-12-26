@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates id="template" xml:space="preserve">
+    <!-- Kế thừa TicketScreen để đặt nút Báo Sự Cố F&B ngay trên Numpad (Phương án 1) -->
+    <t t-name="crm_fnb_customer_care.TicketScreen" t-inherit="point_of_sale.TicketScreen" t-inherit-mode="extension">
+        <xpath expr="//div[hasclass('subpads')]/Numpad" position="before">
+            <div class="o_fnb_quick_ticket_container pb-2" t-if="isOrderSynced">
+                <button type="button"
+                    class="btn btn-warning btn-lg w-100 fw-bold d-flex align-items-center justify-content-center gap-2 py-2 text-dark shadow-sm border border-warning o_quick_ticket_orders_btn"
+                    t-on-click.prevent.stop="() => this.clickQuickTicketFromTicketScreen()"
+                    title="Báo cáo sự cố phát sinh cho đơn hàng đã mua này">
+                    <i class="fa fa-life-ring fs-5 text-dark"/>
+                    <span>Báo Sự Cố F&amp;B</span>
+                </button>
+            </div>
+        </xpath>
+    </t>
+</templates>

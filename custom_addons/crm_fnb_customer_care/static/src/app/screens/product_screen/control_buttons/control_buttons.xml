@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates id="template" xml:space="preserve">
+    <t t-name="crm_fnb_customer_care.ControlButtons" t-inherit="point_of_sale.ControlButtons" t-inherit-mode="extension">
+        <!-- Nút Báo sự cố dự phòng trong modal More (Khi bấm ...) dành riêng sự cố ngoài luồng chưa có hóa đơn -->
+        <xpath expr="//t[@t-if='props.showRemainingButtons']/div/button[hasclass('o_pricelist_button')]" position="before">
+            <button type="button" class="control-button o_quick_ticket_button_modal btn-warning"
+                t-att-class="buttonClass"
+                t-on-click="(ev) => { ev.stopPropagation(); props.close?.(); this.clickQuickTicket(); }">
+                <i class="fa fa-life-ring me-1"/>
+                Báo sự cố F&amp;B (Chung)
+            </button>
+        </xpath>
+    </t>
+</templates>
+

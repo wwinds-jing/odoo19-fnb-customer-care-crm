@@ -1,0 +1,321 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ========================================================== -->
+    <!-- 1. MẪU KHẢO SÁT & THƯ TRI ÂN (crm.fnb.survey.template)     -->
+    <!-- ========================================================== -->
+    <record id="view_crm_fnb_survey_template_list" model="ir.ui.view">
+        <field name="name">crm.fnb.survey.template.list</field>
+        <field name="model">crm.fnb.survey.template</field>
+        <field name="arch" type="xml">
+            <list string="Mẫu Khảo Sát &amp; Thư Tri Ân">
+                <field name="sequence" widget="handle"/>
+                <field name="code" decoration-bf="1"/>
+                <field name="name"/>
+                <field name="template_type" widget="badge"
+                       decoration-info="template_type == 'survey'"
+                       decoration-success="template_type == 'thank_you'"/>
+                <field name="channel_context" widget="badge"/>
+                <field name="is_default" widget="boolean_toggle"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_crm_fnb_survey_template_form" model="ir.ui.view">
+        <field name="name">crm.fnb.survey.template.form</field>
+        <field name="model">crm.fnb.survey.template</field>
+        <field name="arch" type="xml">
+            <form string="Mẫu Khảo Sát &amp; Thư Tri Ân">
+                <sheet>
+                    <div class="oe_title">
+                        <label for="name" string="Tên mẫu thông điệp"/>
+                        <h1>
+                            <field name="name" placeholder="VD: Mẫu Khảo Sát Trải Nghiệm Tại Bàn..."/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group string="Phân loại Ngữ cảnh">
+                            <field name="code"/>
+                            <field name="template_type"/>
+                            <field name="channel_context"/>
+                        </group>
+                        <group string="Thiết lập">
+                            <field name="sequence"/>
+                            <field name="is_default" widget="boolean_toggle"/>
+                            <field name="active" widget="boolean_toggle"/>
+                        </group>
+                    </group>
+
+                    <div class="alert alert-info mb-3" role="alert">
+                        <i class="fa fa-info-circle me-1" title="Gợi ý"/>
+                        <b>Thẻ giữ chỗ động hỗ trợ:</b>
+                        <code>{ten_khach_hang}</code>, <code>{chi_nhanh}</code>, <code>{ma_ve}</code>, <code>{ngay_dung_bua}</code>, <code>{link_khao_sat}</code>
+                    </div>
+
+                    <group string="Nội dung Email &amp; Câu hỏi Cổng Web">
+                        <field name="email_subject"/>
+                        <field name="intro_message"/>
+                        <field name="csat_question" invisible="template_type != 'survey'"/>
+                        <field name="nps_question" invisible="template_type != 'survey'"/>
+                        <field name="feedback_placeholder" invisible="template_type != 'survey'"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_crm_fnb_survey_template" model="ir.actions.act_window">
+        <field name="name">Mẫu Khảo Sát &amp; Thư Tri Ân</field>
+        <field name="res_model">crm.fnb.survey.template</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Chưa có mẫu khảo sát hoặc thư tri ân nào.
+            </p>
+            <p>
+                Thiết lập các mẫu câu hỏi khảo sát CSAT/NPS và mẫu thư cảm ơn tự động gửi cho thực khách.
+            </p>
+        </field>
+    </record>
+
+    <!-- ========================================================== -->
+    <!-- 2. PHIẾU KHẢO SÁT KHÁCH HÀNG (crm.fnb.survey.response)      -->
+    <!-- ========================================================== -->
+    <record id="view_crm_fnb_survey_response_search" model="ir.ui.view">
+        <field name="name">crm.fnb.survey.response.search</field>
+        <field name="model">crm.fnb.survey.response</field>
+        <field name="arch" type="xml">
+            <search string="Tìm kiếm Phiếu Khảo Sát">
+                <field name="code" string="Mã Khảo Sát"/>
+                <field name="ticket_code" string="Mã Vé Sự Cố"/>
+                <field name="partner_name" string="Khách hàng"/>
+                <field name="email" string="Email"/>
+                <field name="branch_id" string="Chi nhánh"/>
+                <field name="token" string="Token"/>
+                <separator/>
+                <filter string="Đã gửi chờ đánh giá" name="filter_sent" domain="[('state', '=', 'sent')]"/>
+                <filter string="Đã hoàn tất đánh giá" name="filter_completed" domain="[('state', '=', 'completed')]"/>
+                <separator/>
+                <filter string="Báo động Nguy cơ (At-Risk)" name="filter_at_risk" domain="[('risk_level', '=', 'at_risk')]"/>
+                <filter string="Khách Thỏa mãn (CSAT 4-5★)" name="filter_safe" domain="[('risk_level', '=', 'safe')]"/>
+                <separator/>
+                <filter string="Chưa Tạo Hồ Sơ Khách Hàng" name="filter_unconverted_customer" domain="[('partner_id', '=', False), '|', ('phone', '!=', False), ('email', '!=', False)]"/>
+                <group>
+                    <filter string="Trạng thái" name="group_by_state" context="{'group_by': 'state'}"/>
+                    <filter string="Chi nhánh" name="group_by_branch" context="{'group_by': 'branch_id'}"/>
+                    <filter string="Đánh giá Ma trận kép" name="group_by_risk" context="{'group_by': 'risk_level'}"/>
+                    <filter string="Phân nhóm NPS" name="group_by_nps_cat" context="{'group_by': 'nps_category'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_crm_fnb_survey_response_list" model="ir.ui.view">
+        <field name="name">crm.fnb.survey.response.list</field>
+        <field name="model">crm.fnb.survey.response</field>
+        <field name="arch" type="xml">
+            <list string="Phiếu Khảo Sát Hài Lòng" create="false">
+                <field name="code" decoration-bf="1"/>
+                <field name="ticket_id" string="Phiếu Ticket Sự Cố" widget="many2one" decoration-bf="1"/>
+                <button name="action_open_ticket" type="object" string="Xem Vé" icon="fa-external-link" title="Mở trực tiếp Phiếu Ticket sự cố" invisible="not ticket_id"/>
+                <field name="ticket_code" optional="hide"/>
+                <field name="partner_name"/>
+                <field name="fnb_customer_code" optional="show"/>
+                <field name="email"/>
+                <field name="branch_id"/>
+                <field name="state" widget="badge"
+                       decoration-info="state == 'sent'"
+                       decoration-success="state == 'completed'"
+                       decoration-muted="state in ('draft', 'expired')"/>
+                <field name="csat_score" widget="badge"
+                       decoration-danger="csat_score in ('1', '2')"
+                       decoration-warning="csat_score == '3'"
+                       decoration-success="csat_score in ('4', '5')"
+                       invisible="state != 'completed'"/>
+                <field name="nps_score" invisible="state != 'completed'"/>
+                <field name="risk_level" widget="badge"
+                       decoration-danger="risk_level == 'at_risk'"
+                       decoration-warning="risk_level == 'neutral'"
+                       decoration-success="risk_level == 'safe'"/>
+                <field name="sent_date"/>
+                <field name="completed_date" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_crm_fnb_survey_response_form" model="ir.ui.view">
+        <field name="name">crm.fnb.survey.response.form</field>
+        <field name="model">crm.fnb.survey.response</field>
+        <field name="arch" type="xml">
+            <form string="Phiếu Khảo Sát Hài Lòng" create="false" edit="false">
+                <header>
+                    <button name="action_create_fnb_partner" type="object"
+                            string="Tạo Khách Hàng F&amp;B" icon="fa-user-plus" class="btn-primary"
+                            invisible="partner_id or (not phone and not email)"
+                            help="Tạo mới hoặc đối soát hồ sơ Khách hàng F&amp;B từ số điện thoại / email của phiếu khảo sát này."/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,sent,completed"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_open_ticket" type="object"
+                                class="oe_stat_button" icon="fa-life-ring"
+                                invisible="not ticket_id"
+                                title="Nhấp để chuyển trực tiếp sang Phiếu Ticket Sự Cố">
+                            <div class="o_stat_info">
+                                <span class="o_stat_text">Phiếu Ticket</span>
+                                <span class="o_stat_value"><field name="ticket_code"/></span>
+                            </div>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <div class="d-flex align-items-center mb-1">
+                            <span class="badge text-bg-primary font-monospace fs-6 me-2">
+                                <i class="fa fa-poll me-1" title="Mã Khảo Sát"/>
+                                <field name="code" readonly="1" class="d-inline"/>
+                            </span>
+                            <span class="text-muted small" invisible="id">(Mã dự kiến - Tự động cấp khi Lưu)</span>
+                        </div>
+                        <h1>
+                            <field name="ticket_id" readonly="1" options="{'no_create': True}"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group string="Thông tin Khách hàng &amp; Sự cố">
+                            <label for="ticket_id" string="Phiếu Ticket Sự Cố"/>
+                            <div class="d-flex flex-column align-items-start gap-1">
+                                <field name="ticket_id" readonly="1" options="{'no_create': True}" class="fw-bold text-primary text-break"/>
+                                <button name="action_open_ticket" type="object"
+                                        string="Mở Vé Sự Cố" icon="fa-external-link"
+                                        class="btn btn-sm btn-outline-primary text-nowrap"
+                                        invisible="not ticket_id"
+                                        title="Nhấp để mở chi tiết Phiếu Ticket sự cố này"/>
+                            </div>
+                            <field name="ticket_code" invisible="1"/>
+                            <field name="partner_id" readonly="1"/>
+                            <field name="fnb_customer_code" readonly="1" invisible="not partner_id"/>
+                            <field name="partner_name" readonly="1"/>
+                            <field name="email" readonly="1"/>
+                            <field name="phone" readonly="1"/>
+                            <field name="branch_id" readonly="1"/>
+                            <field name="source" readonly="1"/>
+                        </group>
+                        <group string="Cổng Web &amp; Bảo Mật Token">
+                            <field name="template_id" readonly="1"/>
+                            <field name="token" readonly="1"/>
+                            <field name="survey_url" widget="url" readonly="1"/>
+                            <field name="sent_date" readonly="1"/>
+                            <field name="completed_date" readonly="1"/>
+                        </group>
+                    </group>
+                    <div class="alert alert-warning mb-3" role="alert" invisible="state == 'completed'">
+                        <i class="fa fa-clock-o me-1"/>
+                        <b>Đang chờ khách hàng chấm điểm từ Web Portal...</b>
+                    </div>
+                    <group string="Kết quả Chấm điểm &amp; Ma trận Kép CSAT + NPS" invisible="state != 'completed'">
+                        <group>
+                            <field name="csat_score" readonly="1"/>
+                            <field name="nps_score" readonly="1"/>
+                        </group>
+                        <group>
+                            <field name="nps_category" widget="badge"/>
+                            <field name="risk_level" widget="badge"
+                                   decoration-danger="risk_level == 'at_risk'"
+                                   decoration-warning="risk_level == 'neutral'"
+                                   decoration-success="risk_level == 'safe'"/>
+                        </group>
+                    </group>
+                    <group string="Ý kiến phản hồi chi tiết của khách hàng" invisible="state != 'completed'">
+                        <field name="customer_feedback" nolabel="1" readonly="1" placeholder="Khách hàng chưa để lại nhận xét văn bản..."/>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_crm_fnb_survey_response_pivot" model="ir.ui.view">
+        <field name="name">crm.fnb.survey.response.pivot</field>
+        <field name="model">crm.fnb.survey.response</field>
+        <field name="arch" type="xml">
+            <pivot string="Phân Tích Đánh Giá CSAT &amp; NPS" sample="1">
+                <field name="branch_id" type="row"/>
+                <field name="nps_category" type="col"/>
+                <field name="csat_score_num" type="measure"/>
+                <field name="nps_score" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_crm_fnb_survey_response_graph" model="ir.ui.view">
+        <field name="name">crm.fnb.survey.response.graph</field>
+        <field name="model">crm.fnb.survey.response</field>
+        <field name="arch" type="xml">
+            <graph string="Cơ Cấu NPS &amp; Điểm Hài Lòng Theo Chi Nhánh" type="bar" stacked="True" sample="1">
+                <field name="branch_id"/>
+                <field name="nps_category"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="action_crm_fnb_survey_response_all" model="ir.actions.act_window">
+        <field name="name">Danh Sách Khảo Sát Đã Gửi</field>
+        <field name="res_model">crm.fnb.survey.response</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_crm_fnb_survey_response_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Chưa có phiếu khảo sát nào được gửi hoặc ghi nhận.
+            </p>
+            <p>
+                Phiếu khảo sát được tự động sinh ra khi khách hàng quét mã QR tại bàn, mã QR trên hóa đơn POS hoặc khi đóng phiếu sự cố có gửi khảo sát.
+            </p>
+        </field>
+    </record>
+
+    <record id="action_crm_fnb_survey_response_completed" model="ir.actions.act_window">
+        <field name="name">Kết Quả Đánh Giá CSAT &amp; NPS</field>
+        <field name="res_model">crm.fnb.survey.response</field>
+        <field name="view_mode">graph,pivot,list,form</field>
+        <field name="domain">[('state', '=', 'completed')]</field>
+        <field name="search_view_id" ref="view_crm_fnb_survey_response_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Chưa có kết quả đánh giá CSAT &amp; NPS nào hoàn tất.
+            </p>
+            <p>
+                Các phiếu khảo sát đã được thực khách chấm điểm thành công sẽ tự động tập hợp tại đây.
+            </p>
+        </field>
+    </record>
+
+    <!-- ACTION PHÂN TÍCH QUẢN TRỊ DÀNH CHO MENU BÁO CÁO -->
+    <record id="action_crm_fnb_survey_analysis" model="ir.actions.act_window">
+        <field name="name">Phân Tích Đánh Giá CSAT &amp; NPS</field>
+        <field name="res_model">crm.fnb.survey.response</field>
+        <field name="view_mode">pivot,graph,list,form</field>
+        <field name="domain">[('state', '=', 'completed')]</field>
+        <field name="context">{'search_default_filter_completed': 1}</field>
+        <field name="search_view_id" ref="view_crm_fnb_survey_response_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Chưa có dữ liệu khảo sát hoàn tất nào để phân tích.
+            </p>
+            <p>
+                Dữ liệu sẽ tự động tổng hợp khi khách hàng gửi đánh giá từ Cổng Web Khảo Sát.
+            </p>
+        </field>
+    </record>
+
+    <!-- Server Action: Chuyển Thành Khách Hàng F&B Hàng Loạt -->
+    <record id="action_crm_fnb_survey_bulk_create_partners" model="ir.actions.server">
+        <field name="name">Chuyển Thành Khách Hàng F&amp;B Hàng Loạt</field>
+        <field name="model_id" ref="model_crm_fnb_survey_response"/>
+        <field name="binding_model_id" ref="model_crm_fnb_survey_response"/>
+        <field name="binding_view_types">list</field>
+        <field name="state">code</field>
+        <field name="code">
+            action = records.action_bulk_create_fnb_partners()
+        </field>
+    </record>
+</odoo>
+

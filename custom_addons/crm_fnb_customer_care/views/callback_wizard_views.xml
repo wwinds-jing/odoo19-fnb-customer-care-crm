@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_crm_fnb_callback_wizard_form" model="ir.ui.view">
+        <field name="name">crm.fnb.callback.wizard.form</field>
+        <field name="model">crm.fnb.callback.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Xác Nhận Cuộc Gọi Cứu Vãn Khách Hàng">
+                <div class="alert alert-info mb-2" role="alert">
+                    <i class="fa fa-phone me-1" title="Cuộc gọi"/>
+                    <b>Quy trình Chăm sóc &amp; Cứu vãn Khách hàng (Quy tắc 2-Touch):</b>
+                    Vui lòng liên hệ với khách hàng, lắng nghe thiện chí và ghi nhận kết quả trung thực.
+                </div>
+                <div class="alert alert-warning py-2 mb-3" role="alert" invisible="attempt_count == 0">
+                    <i class="fa fa-exclamation-triangle me-1" title="Cảnh báo"/>
+                    <b>Lưu ý Lần gọi lại thứ 2 (Lần cuối):</b> Đây là lần gọi lại sau khi khách chưa bắt máy lần 1. Nếu vẫn không liên lạc được, hệ thống sẽ chốt dừng liên hệ để tránh làm phiền khách hàng.
+                </div>
+                <group>
+                    <group string="Thông tin Sự cố &amp; Khách hàng">
+                        <field name="ticket_id" readonly="1"/>
+                        <field name="partner_name" readonly="1"/>
+                        <field name="phone" widget="phone" readonly="1"/>
+                        <field name="churn_risk_score" readonly="1"/>
+                        <field name="attempt_count" invisible="1"/>
+                        <field name="attempt_display" readonly="1" class="fw-bold text-primary"/>
+                    </group>
+                    <group string="Kết quả Cuộc gọi">
+                        <field name="outcome" widget="radio"/>
+                        <field name="actual_ticket_type_id" 
+                               options="{'no_create': True, 'no_open': True}"
+                               invisible="outcome == 'unreachable'" 
+                               placeholder="Xác minh nguyên nhân thực tế (Món ăn, Phục vụ...)..."/>
+                    </group>
+                </group>
+                <group string="Nội dung Ghi chú Cuộc gọi (Bắt buộc)">
+                    <field name="notes" nolabel="1" colspan="2" placeholder="Nhập chi tiết diễn biến cuộc gọi, thời điểm gọi, thái độ khách hàng và phương án đền bù / hòa giải đã thống nhất..."/>
+                </group>
+                <footer>
+                    <button name="action_confirm_callback" string="Xác Nhận và Lưu" type="object" class="btn-primary"/>
+                    <button string="Hủy bỏ" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,559 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="crm_fnb_customer_care.FnbCareConsole">
+        <div class="o_fnb_care_console">
+
+            <!-- ========================================================= -->
+            <!-- 1. CONTROL PANEL / TOOLBAR CHUẨN ODOO CALENDAR             -->
+            <!-- ========================================================= -->
+            <div class="fnb-cal-toolbar">
+                <!-- Left: Title & Period Navigation -->
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                    <span class="fw-bold text-body-emphasis me-2" style="font-size: 1.05rem;">
+                        <i class="fa fa-calendar text-teal me-2" style="color: #0d9488;"/>Lịch Chăm Sóc Định Kỳ
+                    </span>
+
+                    <button class="btn btn-sm btn-outline-secondary fw-semibold"
+                            t-on-click="onGoToday">
+                        Hôm nay
+                    </button>
+
+                    <div class="btn-group btn-group-sm">
+                        <button class="btn btn-outline-secondary"
+                                t-on-click="onPrevPeriod"
+                                title="Kỳ trước">
+                            <i class="fa fa-chevron-left"/>
+                        </button>
+                        <button class="btn btn-outline-secondary"
+                                t-on-click="onNextPeriod"
+                                title="Kỳ tiếp theo">
+                            <i class="fa fa-chevron-right"/>
+                        </button>
+                    </div>
+
+                    <span class="fnb-cal-period-title">
+                        <t t-if="state.scale === 'year'" t-esc="state.yearTitle"/>
+                        <t t-else="" t-esc="state.monthTitle"/>
+                    </span>
+                </div>
+
+                <!-- Center: Search Customer & Branch Filter -->
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                    <div class="input-group input-group-sm" style="width: 240px;">
+                        <span class="input-group-text bg-body border-end-0">
+                            <i class="fa fa-search text-body-secondary"/>
+                        </span>
+                        <input type="text"
+                               class="form-control border-start-0"
+                               placeholder="Tìm tên KH, SĐT, mã KH..."
+                               t-att-value="state.searchQuery"
+                               t-on-input="onSearchInput"/>
+                    </div>
+
+                    <select class="form-select form-select-sm fw-semibold"
+                            style="width: auto;"
+                            t-on-change="onBranchChange">
+                        <option value="" t-att-selected="!state.selectedBranchId">Toàn Chuỗi (Tất cả chi nhánh)</option>
+                        <t t-foreach="state.branches" t-as="br" t-key="br.id">
+                            <option t-att-value="br.id" t-att-selected="state.selectedBranchId === br.id">
+                                <t t-esc="br.name"/>
+                            </option>
+                        </t>
+                    </select>
+                </div>
+
+                <!-- Right: Scale Switcher (Tháng / Năm / Danh sách) -->
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                    <div class="btn-group btn-group-sm" role="group">
+                        <button type="button"
+                                t-att-class="'btn fw-bold ' + (state.scale === 'month' ? 'btn-primary' : 'btn-outline-secondary')"
+                                t-on-click="() => this.setScale('month')">
+                            <i class="fa fa-calendar me-1"/>Tháng
+                        </button>
+                        <button type="button"
+                                t-att-class="'btn fw-bold ' + (state.scale === 'year' ? 'btn-primary' : 'btn-outline-secondary')"
+                                t-on-click="() => this.setScale('year')">
+                            <i class="fa fa-th me-1"/>Năm
+                        </button>
+                        <button type="button"
+                                t-att-class="'btn fw-bold ' + (state.scale === 'list' ? 'btn-primary' : 'btn-outline-secondary')"
+                                t-on-click="() => this.setScale('list')">
+                            <i class="fa fa-list-ul me-1"/>Danh sách
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Loading Indicator -->
+            <div t-if="state.isLoading" class="text-center py-5">
+                <i class="fa fa-circle-o-notch fa-spin fa-2x text-primary mb-2"/>
+                <div class="text-body-secondary fw-semibold">Đang tải bảng lịch chăm sóc định kỳ...</div>
+            </div>
+
+            <!-- ========================================================= -->
+            <!-- 2. MAIN CALENDAR BODY (GRID + SIDEBAR FILTER)              -->
+            <!-- ========================================================= -->
+            <div t-if="!state.isLoading" class="fnb-cal-body">
+
+                <!-- LEFT AREA: MONTH / YEAR / LIST VIEW -->
+                <div>
+
+                    <!-- TRƯỜNG HỢP 1: BỘ LỌC ĐANG KÍCH HOẠT NHƯNG KHÔNG KHỚP SỰ KIỆN NÀO -->
+                    <div t-if="hasActiveFilter and ((state.scale !== 'year' and state.totalMonthEvents === 0) or (state.scale === 'year' and state.totalYearEvents === 0))"
+                         class="fnb-empty-state mb-3">
+                        <div class="fnb-empty-icon">
+                            <i class="fa fa-filter"/>
+                        </div>
+                        <div class="fw-bold text-body-emphasis fs-6 mb-1">
+                            Không có sự kiện chăm sóc nào khớp bộ lọc hiện tại
+                        </div>
+                        <p class="text-body-secondary small mb-3">
+                            Thử xóa từ khóa tìm kiếm, chọn Toàn Chuỗi hoặc bật lại đủ 4 nhóm chiến dịch ở cột bên phải.
+                        </p>
+                        <div class="d-flex justify-content-center gap-2 flex-wrap">
+                            <button class="btn btn-sm btn-outline-primary fw-semibold"
+                                    t-on-click="onResetFilters">
+                                <i class="fa fa-refresh me-1"/> Đặt Lại Bộ Lọc Mặc Định
+                            </button>
+                            <button t-if="!isCurrentPeriod"
+                                    class="btn btn-sm btn-outline-secondary"
+                                    t-on-click="onGoToday">
+                                <i class="fa fa-calendar me-1"/> Về Tháng Hiện Tại
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- TRƯỜNG HỢP 2: BỘ LỌC MẶC ĐỊNH NHƯNG THÁNG/NĂM NÀY CHƯA PHÁT SINH SỰ KIỆN -->
+                    <div t-elif="!hasActiveFilter and ((state.scale !== 'year' and state.totalMonthEvents === 0) or (state.scale === 'year' and state.totalYearEvents === 0))"
+                         class="fnb-period-empty-banner mb-3">
+                        <div class="d-flex align-items-center gap-2">
+                            <i class="fa fa-calendar-o text-primary fs-5"/>
+                            <div>
+                                <span class="fw-bold text-body-emphasis">
+                                    <t t-if="state.scale === 'year'" t-esc="state.yearTitle"/>
+                                    <t t-else="" t-esc="state.monthTitle"/>
+                                    chưa có sự kiện chăm sóc định kỳ nào phát sinh.
+                                </span>
+                                <span class="text-body-secondary ms-1" style="font-size: 0.82rem;">
+                                    Bạn có thể chuyển sang các kỳ khác hoặc quay về tháng hiện tại.
+                                </span>
+                            </div>
+                        </div>
+                        <button t-if="!isCurrentPeriod"
+                                class="btn btn-sm btn-outline-primary fw-semibold"
+                                t-on-click="onGoToday">
+                            <i class="fa fa-calendar me-1"/> Về Tháng Hiện Tại
+                        </button>
+                    </div>
+
+                    <!-- 2A. CHẾ ĐỘ XEM LỊCH THÁNG (MONTH GRID CHUẨN ODOO) -->
+                    <div t-if="state.scale === 'month'" class="fnb-month-container">
+                        <div class="fnb-weekday-header">
+                            <div>Thứ Hai</div>
+                            <div>Thứ Ba</div>
+                            <div>Thứ Tư</div>
+                            <div>Thứ Năm</div>
+                            <div>Thứ Sáu</div>
+                            <div class="text-danger">Thứ Bảy</div>
+                            <div class="text-danger">Chủ Nhật</div>
+                        </div>
+
+                        <t t-foreach="state.weeksGrid" t-as="week" t-key="week_index">
+                            <div class="fnb-month-week-row">
+                                <t t-foreach="week" t-as="cell" t-key="cell.date_iso">
+                                    <div t-att-class="'fnb-day-cell ' + (!cell.is_current_month ? 'outside-month ' : '') + (cell.is_weekend ? 'is-weekend ' : '') + (cell.is_today ? 'is-today' : '')"
+                                         t-att-title="cell.total_count &gt; 0 ? ('Nhấp đúp vào ô ngày để mở danh sách ' + cell.total_count + ' sự kiện') : ('Nhấp đúp để xem lịch ngày ' + cell.day_num + '/' + cell.month)"
+                                         t-on-dblclick="() => this.onDayCellDblClick(cell)">
+                                        <div class="fnb-day-number-row">
+                                            <span class="fnb-day-count-hint">
+                                                <t t-if="cell.total_count &gt; 0">
+                                                    <t t-esc="cell.total_count"/> sự kiện
+                                                </t>
+                                            </span>
+                                            <span t-att-class="'fnb-day-number ' + (cell.is_today ? 'today-badge' : '')">
+                                                <t t-esc="cell.day_num"/>
+                                            </span>
+                                        </div>
+
+                                        <!-- Danh sách các Event Pills trong ô ngày -->
+                                        <t t-foreach="cell.visible_events" t-as="ev" t-key="ev.uid">
+                                            <div class="fnb-event-pill"
+                                                 t-att-style="'background-color:' + ev.badge_bg + '; color:' + ev.badge_text + '; border-left-color:' + ev.dot_color + ';'"
+                                                 t-att-title="ev.summary"
+                                                 t-on-click.stop="() => this.onOpenEventPopup(ev)"
+                                                 t-on-dblclick.stop="() => this.onDayCellDblClick(cell)">
+                                                <t t-esc="ev.short_title"/>
+                                            </div>
+                                        </t>
+
+                                        <!-- Nút xem danh sách sự kiện khi ô ngày có từ 3 sự kiện trở lên -->
+                                        <button t-if="cell.total_count &gt;= 3"
+                                                class="fnb-more-events-btn"
+                                                t-on-click.stop="() => this.onOpenDayListPopup(cell)">
+                                            <t t-if="cell.hidden_count &gt; 0">
+                                                +<t t-esc="cell.hidden_count"/> sự kiện khác...
+                                            </t>
+                                            <t t-else="">
+                                                Xem danh sách (<t t-esc="cell.total_count"/>)...
+                                            </t>
+                                        </button>
+                                    </div>
+                                </t>
+                            </div>
+                        </t>
+                    </div>
+
+                    <!-- 2B. CHẾ ĐỘ XEM LỊCH NĂM (12 THÁNG CHUẨN ODOO YEAR VIEW) -->
+                    <div t-if="state.scale === 'year'" class="fnb-year-grid">
+                        <t t-foreach="state.yearMonthsGrid" t-as="mCard" t-key="mCard.month_num">
+                            <div class="fnb-mini-month-card">
+                                <div class="fnb-mini-month-header"
+                                     t-on-click="() => this.onSelectMonthFromYear(mCard.month_num)">
+                                    <span class="fw-bold text-body-emphasis" style="font-size: 0.92rem;">
+                                        <t t-esc="mCard.month_name"/>
+                                    </span>
+                                    <span t-if="mCard.total_events &gt; 0"
+                                          class="badge rounded-pill text-bg-primary"
+                                          style="font-size: 0.72rem;">
+                                        <t t-esc="mCard.total_events"/> sự kiện
+                                    </span>
+                                </div>
+
+                                <div class="fnb-mini-grid-row text-body-secondary fw-bold" style="font-size: 0.72rem;">
+                                    <div>T2</div><div>T3</div><div>T4</div><div>T5</div><div>T6</div><div class="text-danger">T7</div><div class="text-danger">CN</div>
+                                </div>
+
+                                <t t-foreach="mCard.weeks" t-as="mWeek" t-key="mWeek_index">
+                                    <div class="fnb-mini-grid-row">
+                                        <t t-foreach="mWeek" t-as="mDay" t-key="mDay.date_iso">
+                                            <div t-att-class="'fnb-mini-day ' + (!mDay.is_current_month ? 'outside ' : '') + (mDay.event_count &gt; 0 ? 'has-event ' : '') + (mDay.is_today ? 'is-today' : '')"
+                                                 t-att-style="mDay.event_count &gt; 0 ? ('background-color:' + mDay.events[0].badge_bg + '; color:' + mDay.events[0].badge_text + '; border: 1px solid ' + mDay.events[0].dot_color + ';') : ''"
+                                                 t-att-title="mDay.event_count &gt; 0 ? (mDay.event_count + ' sự kiện chăm sóc') : ''"
+                                                 t-on-click="() => this.onClickMiniDay(mDay, mCard.month_num)">
+                                                <t t-esc="mDay.day_num"/>
+                                            </div>
+                                        </t>
+                                    </div>
+                                </t>
+                            </div>
+                        </t>
+                    </div>
+
+                    <!-- 2C. CHẾ ĐỘ XEM DANH SÁCH TRONG THÁNG (LIST VIEW) -->
+                    <div t-if="state.scale === 'list'" class="bg-body border rounded-3 overflow-hidden shadow-xs">
+                        <table class="table table-hover align-middle mb-0" style="font-size: 0.86rem;">
+                            <thead class="bg-body-secondary">
+                                <tr>
+                                    <th>Ngày lịch</th>
+                                    <th>Phân loại chăm sóc</th>
+                                    <th>Khách hàng</th>
+                                    <th>Thành viên</th>
+                                    <th>Trích đoạn thông báo Log Chatter</th>
+                                    <th class="text-end">Thao tác</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr t-if="!state.monthEventsList.length">
+                                    <td colspan="6" class="text-center py-4 text-body-secondary">
+                                        <t t-if="hasActiveFilter">Không có sự kiện nào trong tháng này khớp bộ lọc hiện tại.</t>
+                                        <t t-else="">Chưa có sự kiện chăm sóc định kỳ nào phát sinh trong <t t-esc="state.monthTitle"/>.</t>
+                                    </td>
+                                </tr>
+                                <t t-foreach="state.monthEventsList" t-as="ev" t-key="ev.uid">
+                                    <tr style="cursor: pointer;" t-on-click="() => this.onOpenEventPopup(ev)">
+                                        <td class="fw-bold text-nowrap"><t t-esc="ev.date_display"/></td>
+                                        <td>
+                                            <span class="badge"
+                                                  t-att-style="'background-color:' + ev.badge_bg + '; color:' + ev.badge_text + '; border:1px solid ' + ev.badge_border + ';'">
+                                                <t t-esc="ev.icon"/> <t t-esc="ev.category_name"/>
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <div class="fw-bold text-body-emphasis"><t t-esc="ev.customer_name"/></div>
+                                            <div class="text-body-secondary small">
+                                                <t t-esc="ev.customer_code"/>
+                                                <t t-if="ev.phone"> • <t t-esc="ev.phone"/></t>
+                                                <t t-else=""> • <span class="fst-italic">Chưa có SĐT</span></t>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <span t-att-class="'badge ' + this.getTierBadgeClass(ev.tier_theme)">
+                                                <t t-esc="ev.tier_name"/>
+                                            </span>
+                                        </td>
+                                        <td class="text-body-secondary" style="max-width: 340px;">
+                                            <div class="text-truncate"><t t-esc="ev.chatter_snippet"/></div>
+                                        </td>
+                                        <td class="text-end text-nowrap">
+                                            <button class="btn btn-sm btn-outline-primary fw-semibold"
+                                                    t-on-click.stop="() => this.onJumpToChatterLog(ev)">
+                                                <i class="fa fa-comments-o me-1"/>Mở Log Chatter
+                                            </button>
+                                        </td>
+                                    </tr>
+                                </t>
+                            </tbody>
+                        </table>
+                    </div>
+
+                </div>
+
+                <!-- ===================================================== -->
+                <!-- RIGHT SIDEBAR: BỘ LỌC 4 NHÓM CHĂM SÓC ĐỊNH KỲ         -->
+                <!-- ===================================================== -->
+                <div class="fnb-cal-sidebar">
+                    <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-3">
+                        <span class="fw-bold text-body-emphasis" style="font-size: 0.9rem;">
+                            <i class="fa fa-filter text-primary me-1"/>Bộ Lọc Lịch Chăm Sóc
+                        </span>
+                        <span class="badge text-bg-secondary" style="font-size: 0.72rem;">
+                            4 Nhóm Định Kỳ
+                        </span>
+                    </div>
+
+                    <p class="text-body-secondary mb-2" style="font-size: 0.78rem;">
+                        Chỉ lọc riêng các hoạt động chăm sóc hội viên định kỳ (tách biệt hoàn toàn khỏi Ticket sự cố):
+                    </p>
+
+                    <t t-foreach="state.categoriesMeta" t-as="cat" t-key="cat.code">
+                        <div class="fnb-filter-item"
+                             t-on-click="() => this.toggleCategory(cat.code)">
+                            <div class="d-flex align-items-center gap-2">
+                                <input type="checkbox"
+                                       class="form-check-input mt-0"
+                                       t-att-checked="cat.enabled"
+                                       style="cursor: pointer;"/>
+                                <span class="rounded-circle d-inline-block"
+                                      t-att-style="'width:10px; height:10px; background-color:' + cat.dot_color + ';'"/>
+                                <span class="fw-semibold text-body-emphasis" style="font-size: 0.84rem;">
+                                    <t t-esc="cat.icon"/> <t t-esc="cat.name"/>
+                                </span>
+                            </div>
+                            <span class="badge rounded-pill"
+                                  t-att-style="'background-color:' + cat.badge_bg + '; color:' + cat.badge_text + '; font-size:0.74rem;'">
+                                <t t-if="state.scale === 'year'" t-esc="cat.year_count"/>
+                                <t t-else="" t-esc="cat.month_count"/>
+                            </span>
+                        </div>
+                    </t>
+
+                    <div class="border-top pt-3 mt-3" style="font-size: 0.8rem;">
+                        <div class="d-flex justify-content-between text-body-secondary mb-1">
+                            <span>Tổng sự kiện trong tháng:</span>
+                            <b class="text-body-emphasis"><t t-esc="state.totalMonthEvents"/> sự kiện</b>
+                        </div>
+                        <div class="d-flex justify-content-between text-body-secondary">
+                            <span>Tổng sự kiện cả năm <t t-esc="state.targetYear"/>:</span>
+                            <b class="text-body-emphasis"><t t-esc="state.totalYearEvents"/> sự kiện</b>
+                        </div>
+                    </div>
+
+                    <div class="fnb-adaptive-info-box mt-3 mb-0 p-2" style="font-size: 0.78rem;">
+                        <i class="fa fa-hand-pointer-o text-primary me-1"/>
+                        <b>Mẹo:</b> Click thẻ sự kiện để xem chi tiết, hoặc <b>nhấp đúp (double-click)</b> vào bất kỳ ô ngày nào để mở danh sách sự kiện của ngày đó.
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- ========================================================= -->
+            <!-- 3. POPUP CHI TIẾT SỰ KIỆN & LINK NHẢY TỚI LOG CHATTER      -->
+            <!-- ========================================================= -->
+            <div t-if="state.activePopupEvent"
+                 class="fnb-popover-backdrop"
+                 t-on-click="onClosePopup">
+                <div class="fnb-popover-card" t-on-click.stop="">
+
+                    <!-- Popup Header -->
+                    <div class="p-3 d-flex justify-content-between align-items-center border-bottom"
+                         t-att-style="'background-color:' + state.activePopupEvent.badge_bg + '; color:' + state.activePopupEvent.badge_text + ';'">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="fs-5"><t t-esc="state.activePopupEvent.icon"/></span>
+                            <div>
+                                <div class="fw-bold" style="font-size: 0.95rem;">
+                                    <t t-esc="state.activePopupEvent.category_name"/>
+                                </div>
+                                <div style="font-size: 0.78rem; opacity: 0.9;">
+                                    Ngày sự kiện: <b><t t-esc="state.activePopupEvent.date_display"/></b>
+                                    • Trạng thái: <b><t t-esc="state.activePopupEvent.activity_state_label"/></b>
+                                </div>
+                            </div>
+                        </div>
+                        <button type="button"
+                                class="btn-close"
+                                t-on-click="onClosePopup"/>
+                    </div>
+
+                    <!-- Popup Body -->
+                    <div class="p-3 p-md-4 fnb-popover-body">
+                        <!-- Thông tin Khách hàng -->
+                        <div class="fnb-customer-summary-box p-3 mb-3 d-flex justify-content-between align-items-start gap-3">
+                            <div class="min-w-0 flex-grow-1">
+                                <div class="d-flex align-items-center flex-wrap gap-2 mb-2">
+                                    <span class="badge text-bg-secondary font-monospace">
+                                        <t t-esc="state.activePopupEvent.customer_code"/>
+                                    </span>
+                                    <h6 class="mb-0 fw-bold text-body-emphasis">
+                                        <t t-esc="state.activePopupEvent.customer_name"/>
+                                    </h6>
+                                </div>
+                                <div class="text-body-secondary d-flex flex-wrap align-items-center gap-2 mb-1" style="font-size: 0.84rem;">
+                                    <t t-if="state.activePopupEvent.phone">
+                                        <a t-att-href="'tel:' + state.activePopupEvent.phone" class="text-decoration-none text-primary fw-semibold">
+                                            <i class="fa fa-phone me-1"/><t t-esc="state.activePopupEvent.phone"/>
+                                        </a>
+                                    </t>
+                                    <t t-else="">
+                                        <span class="badge bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle">Chưa có SĐT</span>
+                                    </t>
+                                    <span>•</span>
+                                    <t t-if="state.activePopupEvent.email">
+                                        <a t-att-href="'mailto:' + state.activePopupEvent.email" class="text-decoration-none text-body-secondary">
+                                            <i class="fa fa-envelope-o me-1"/><t t-esc="state.activePopupEvent.email"/>
+                                        </a>
+                                    </t>
+                                    <t t-else="">
+                                        <span class="text-body-secondary fst-italic">Chưa có Email</span>
+                                    </t>
+                                </div>
+                                <div class="text-body-secondary mt-1" style="font-size: 0.82rem;">
+                                    Chi nhánh: <b class="text-body-emphasis"><t t-esc="state.activePopupEvent.branch_name"/></b>
+                                    <span class="mx-1">•</span>
+                                    Đã mua: <b class="text-body-emphasis"><t t-esc="state.activePopupEvent.pos_order_count"/> đơn POS (<t t-esc="state.activePopupEvent.pos_total_spent_str"/>)</b>
+                                </div>
+                            </div>
+                            <span t-att-class="'badge px-2 py-1 flex-shrink-0 ' + this.getTierBadgeClass(state.activePopupEvent.tier_theme)"
+                                  title="Cấp thành viên hiện tại">
+                                Thành viên: <t t-esc="state.activePopupEvent.tier_name"/>
+                            </span>
+                        </div>
+
+                        <!-- Khung Thông báo Log Chatter liên đới -->
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="fw-bold text-body-emphasis" style="font-size: 0.85rem;">
+                                    <i class="fa fa-comments text-teal me-1" style="color: #0d9488;"/>
+                                    Nội Dung Thông Báo Tại Log Chatter
+                                    <t t-if="state.activePopupEvent.chatter_message_id">
+                                        (<code class="text-body-secondary">#<t t-esc="state.activePopupEvent.chatter_message_id"/></code>)
+                                    </t>
+                                </span>
+                                <span class="text-body-secondary" style="font-size: 0.78rem;">
+                                    <t t-esc="state.activePopupEvent.chatter_date_str"/>
+                                </span>
+                            </div>
+                            <div class="fnb-chatter-preview-box">
+                                <div style="white-space: pre-line;">
+                                    <t t-esc="state.activePopupEvent.chatter_snippet"/>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Điều hướng chuẩn sang Hồ sơ & Log Chatter để nắm bối cảnh và hoàn tất To-Do -->
+                        <div class="fnb-adaptive-info-box py-2 px-3 mb-3 d-flex align-items-center gap-2" style="font-size: 0.8rem;">
+                            <i class="fa fa-compass text-primary fs-6 flex-shrink-0"/>
+                            <span class="text-body-secondary">
+                                Mở hồ sơ khách hàng để xem toàn bộ lịch sử tương tác ở <b class="text-body-emphasis">Log Chatter</b> và xác nhận hoàn tất <b class="text-body-emphasis">To-Do</b> tại đó.
+                            </span>
+                        </div>
+
+                        <!-- Footer Actions: Điều hướng tập trung tới Log Chatter -->
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pt-3 border-top">
+                            <button class="btn btn-primary btn-sm fw-bold px-3 py-2 flex-grow-1 flex-sm-grow-0"
+                                    style="border-radius: 9px;"
+                                    t-on-click="() => this.onJumpToChatterLog(state.activePopupEvent)">
+                                <i class="fa fa-external-link me-1"/>
+                                Mở Hồ Sơ &amp; Đi Tới Thông Báo Ở Log Chatter
+                            </button>
+
+                            <button t-if="state.activePopupEvent.chatter_message_id"
+                                    class="btn btn-outline-secondary btn-sm fw-semibold px-3 py-2"
+                                    style="border-radius: 9px;"
+                                    t-on-click="() => this.onOpenRawChatterMessage(state.activePopupEvent.chatter_message_id)"
+                                    title="Xem chi tiết bản ghi mail.message gốc trong popup">
+                                <i class="fa fa-file-text-o me-1"/> Bản Ghi Log #<t t-esc="state.activePopupEvent.chatter_message_id"/>
+                            </button>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- ========================================================= -->
+            <!-- 4. POPUP DANH SÁCH SỰ KIỆN CỦA 1 NGÀY (NHẤP ĐÚP HOẶC >= 3) -->
+            <!-- ========================================================= -->
+            <div t-if="state.activeDayCell"
+                 class="fnb-popover-backdrop"
+                 t-on-click="onCloseDayPopup">
+                <div class="fnb-popover-card fnb-popover-card-wide" t-on-click.stop="">
+                    <div class="p-3 bg-body-tertiary border-bottom d-flex justify-content-between align-items-start gap-2">
+                        <div>
+                            <h6 class="mb-1 fw-bold text-body-emphasis">
+                                <i class="fa fa-calendar-check-o text-primary me-2"/>
+                                Lịch Chăm Sóc Ngày <t t-esc="state.activeDayCell.day_num"/>/<t t-esc="state.activeDayCell.month"/>/<t t-esc="state.activeDayCell.year"/>
+                                <span class="badge rounded-pill text-bg-primary ms-2" style="font-size: 0.74rem;">
+                                    <t t-esc="state.activeDayCell.events.length"/> sự kiện
+                                </span>
+                            </h6>
+                            <div class="text-body-secondary" style="font-size: 0.8rem;">
+                                Chọn một khách hàng bên dưới để xem chi tiết thông báo hoặc đi thẳng tới Log Chatter.
+                            </div>
+                        </div>
+                        <button type="button" class="btn-close mt-1" t-on-click="onCloseDayPopup"/>
+                    </div>
+                    <div class="p-3 d-flex flex-column gap-2 fnb-day-events-scroll">
+                        <div t-if="!state.activeDayCell.events.length" class="text-center py-4 text-body-secondary">
+                            <i class="fa fa-calendar-o fs-3 mb-2 d-block text-primary"/>
+                            Ngày <t t-esc="state.activeDayCell.day_num"/>/<t t-esc="state.activeDayCell.month"/>/<t t-esc="state.activeDayCell.year"/> chưa có sự kiện chăm sóc định kỳ nào.
+                        </div>
+                        <t t-foreach="state.activeDayCell.events" t-as="ev" t-key="ev.uid">
+                            <div class="fnb-day-event-item p-3 rounded-3 d-flex justify-content-between align-items-center gap-3"
+                                 t-on-click="() => this.onSelectEventFromDayPopup(ev)">
+                                <div class="min-w-0 flex-grow-1">
+                                    <div class="d-flex align-items-center flex-wrap gap-2 mb-1">
+                                        <span class="badge"
+                                              t-att-style="'background-color:' + ev.badge_bg + '; color:' + ev.badge_text + '; border: 1px solid ' + ev.badge_border + ';'">
+                                            <t t-esc="ev.icon"/> <t t-esc="ev.category_name"/>
+                                        </span>
+                                        <b class="text-body-emphasis"><t t-esc="ev.customer_name"/></b>
+                                        <span t-att-class="'badge ' + this.getTierBadgeClass(ev.tier_theme)">
+                                            Thành viên: <t t-esc="ev.tier_name"/>
+                                        </span>
+                                    </div>
+                                    <div class="text-body-secondary small mb-1" style="font-size: 0.8rem;">
+                                        <span class="font-monospace"><t t-esc="ev.customer_code"/></span>
+                                        <span class="mx-1">•</span>
+                                        <span><t t-esc="ev.branch_name"/></span>
+                                        <t t-if="ev.phone">
+                                            <span class="mx-1">•</span>
+                                            <span><t t-esc="ev.phone"/></span>
+                                        </t>
+                                        <t t-else="">
+                                            <span class="mx-1">•</span>
+                                            <span class="fst-italic">Chưa có SĐT</span>
+                                        </t>
+                                    </div>
+                                    <div class="text-body-secondary small text-truncate">
+                                        <t t-esc="ev.chatter_snippet"/>
+                                    </div>
+                                </div>
+                                <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                                    <button type="button"
+                                            class="btn btn-sm btn-outline-primary fw-semibold text-nowrap"
+                                            t-on-click.stop="() => this.onJumpToChatterLog(ev)"
+                                            title="Mở hồ sơ và đi thẳng tới thông báo Log Chatter">
+                                        <i class="fa fa-comments-o me-1"/> Log Chatter
+                                    </button>
+                                    <i class="fa fa-chevron-right text-body-secondary"/>
+                                </div>
+                            </div>
+                        </t>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </t>
+
+</templates>

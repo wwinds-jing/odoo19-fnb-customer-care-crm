@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_partner_form_inherit_fnb" model="ir.ui.view">
+        <field name="name">res.partner.form.inherit.fnb</field>
+        <field name="model">res.partner</field>
+        <!-- Kế thừa từ view gốc của module base -->
+        <field name="inherit_id" ref="base.view_partner_form"/>
+        <field name="arch" type="xml">
+            
+            <!-- 0. Thêm Smart Button hiển thị số lượng Ticket -->
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button class="oe_stat_button" type="object" name="action_view_fnb_tickets" icon="fa-ticket">
+                    <field string="Phiếu Chăm Sóc" name="fnb_ticket_count" widget="statinfo"/>
+                </button>
+            </xpath>
+            
+            <!-- 1. Hiển thị Mã Khách hàng F&B (KH-00001) & Badge Hạng khách hàng -->
+            <xpath expr="//h1" position="before">
+                <field name="is_fnb_customer" invisible="1"/>
+                <field name="tier_ribbon_theme" invisible="1"/>
+                <div class="d-flex align-items-center mb-1" invisible="not fnb_customer_code">
+                    <span class="badge text-bg-dark font-monospace fs-6 me-2">
+                        <i class="fa fa-id-card-o me-1" title="Mã Khách hàng F&amp;B"/>
+                        <field name="fnb_customer_code" readonly="1" class="d-inline"/>
+                    </span>
+                    <span class="text-muted small" invisible="id">(Mã KH dự kiến - Tự động cấp khi Lưu)</span>
+                </div>
+            </xpath>
+            <xpath expr="//div[@name='button_box']" position="after">
+                <field name="fnb_vip_silent_care" invisible="1"/>
+                <div class="float-end mt-2 d-flex align-items-center flex-wrap justify-content-end gap-2">
+                    <span class="badge text-bg-warning text-dark px-2 py-1 shadow-sm" invisible="not fnb_vip_silent_care" title="Tự động hoàn tất khi khách phát sinh hóa đơn mới tại POS">
+                        <i class="fa fa-heart text-danger me-1"/> Chờ chăm sóc tại POS
+                    </span>
+                    <span class="text-body-secondary text-uppercase fw-semibold" style="font-size: 11px; letter-spacing: 0.4px;"
+                          invisible="not fnb_customer_segment"
+                          title="Cấp bậc thành viên hiện tại của khách hàng">
+                        <i class="fa fa-id-badge me-1" title="Thành viên"/>Thành viên:
+                    </span>
+                    <field name="fnb_customer_segment" 
+                           widget="badge" 
+                           class="fs-6"
+                           decoration-success="tier_ribbon_theme == 'bg-success'" 
+                           decoration-warning="tier_ribbon_theme == 'bg-warning'" 
+                           decoration-danger="tier_ribbon_theme == 'bg-danger'" 
+                           decoration-info="tier_ribbon_theme == 'bg-info'" 
+                           decoration-primary="tier_ribbon_theme == 'bg-primary'" 
+                           decoration-muted="tier_ribbon_theme == 'bg-dark'"
+                           readonly="1"
+                           invisible="not fnb_customer_segment"/>
+                </div>
+            </xpath>
+            
+            <!-- 2. Thêm trường Chi nhánh & Ngày sinh nhật & Ngày tham gia ngay dưới mục VAT -->
+            <xpath expr="//field[@name='vat']" position="after">
+                <field name="fnb_branch_id" options="{'no_create': True}"/>
+                <field name="fnb_birthday" placeholder="Chọn ngày sinh nhật..."/>
+                <field name="fnb_join_date" readonly="1"/>
+                <field name="fnb_acquisition_source" widget="badge"/>
+            </xpath>
+
+            <!-- 3. Tạo thêm một tab (page) riêng để hiển thị thông số POS & Chăm sóc -->
+            <xpath expr="//notebook" position="inside">
+                <page string="Thống kê F&amp;B POS &amp; Chăm Sóc" name="fnb_pos_stats">
+                    <group>
+                        <group string="Lịch Sử Tiêu Dùng POS">
+                            <field name="pos_order_count" readonly="1"/>
+                            <field name="pos_total_spent" readonly="1" widget="monetary"/>
+                            <field name="last_pos_order_date" readonly="1"/>
+                        </group>
+                        <group string="Lịch Sử Chăm Sóc &amp; Cảnh Báo">
+                            <field name="last_birthday_care_year" readonly="1" options="{'format': False}"/>
+                            <field name="last_downgrade_warning_date" readonly="1"/>
+                            <field name="last_milestone_care_day" readonly="1"/>
+                            <field name="fnb_vip_silent_care" widget="boolean_toggle" readonly="1"/>
+                            <field name="fnb_vip_silent_care_date" readonly="1" invisible="not fnb_vip_silent_care"/>
+                        </group>
+                    </group>
+                </page>
+            </xpath>
+
+        </field>
+    </record>
+
+    <!-- Kế thừa List View của Khách hàng để hiện Mã Khách hàng F&B (KH-00001), Hạng Thành Viên & Chi tiêu POS -->
+    <record id="view_partner_tree_inherit_fnb" model="ir.ui.view">
+        <field name="name">res.partner.tree.inherit.fnb</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_partner_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='complete_name']" position="before">
+                <field name="fnb_customer_code" string="Mã KH" decoration-bf="1" optional="show"/>
+            </xpath>
+            <xpath expr="//field[@name='complete_name']" position="after">
+                <field name="tier_ribbon_theme" column_invisible="True"/>
+                <field name="fnb_customer_segment"
+                       string="Hạng thành viên"
+                       widget="badge"
+                       decoration-success="tier_ribbon_theme == 'bg-success'"
+                       decoration-warning="tier_ribbon_theme == 'bg-warning'"
+                       decoration-danger="tier_ribbon_theme == 'bg-danger'"
+                       decoration-info="tier_ribbon_theme == 'bg-info'"
+                       decoration-primary="tier_ribbon_theme == 'bg-primary'"
+                       decoration-muted="tier_ribbon_theme == 'bg-dark'"
+                       optional="show"/>
+                <field name="fnb_branch_id" string="Chi nhánh" optional="show"/>
+                <field name="pos_total_spent" string="Tổng chi tiêu POS" widget="monetary" optional="show"/>
+                <field name="fnb_join_date" string="Ngày gia nhập" optional="show" readonly="1"/>
+                <field name="fnb_acquisition_source" string="Nguồn thu hút" widget="badge" optional="show"/>
+                <field name="fnb_vip_silent_care" string="VIP Silent Care" widget="boolean_toggle" optional="show" readonly="1"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Server Action: Đồng bộ Hạng Khách Hàng -->
+    <record id="action_sync_customer_tier" model="ir.actions.server">
+        <field name="name">Đồng Bộ Hạng Thành Viên</field>
+        <field name="model_id" ref="base.model_res_partner"/>
+        <field name="binding_model_id" ref="base.model_res_partner"/>
+        <field name="binding_view_types">list,form</field>
+        <field name="group_ids" eval="[(4, ref('crm_fnb_customer_care.group_fnb_om')), (4, ref('crm_fnb_customer_care.group_fnb_admin')), (4, ref('crm_fnb_customer_care.group_fnb_cskh')), (4, ref('crm_fnb_customer_care.group_fnb_bm'))]"/>
+        <field name="state">code</field>
+        <field name="code">
+            if records:
+                action = records.action_sync_fnb_tier()
+        </field>
+    </record>
+
+    <record id="action_fnb_customers" model="ir.actions.act_window">
+        <field name="name">Hồ Sơ Khách Hàng</field>
+        <field name="res_model">res.partner</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('is_fnb_customer', '=', True), '|', ('user_ids', '=', False), ('user_ids.share', '=', True)]</field>
+        <field name="context">{'default_is_fnb_customer': True}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Chưa có hồ sơ khách hàng F&amp;B nào.
+            </p>
+            <p>
+                Hồ sơ khách hàng F&amp;B được khởi tạo trực tiếp tại quầy POS, từ cổng khảo sát QR hoặc tạo mới tại đây để theo dõi hạng thành viên và lịch sử chăm sóc.
+            </p>
+        </field>
+    </record>
+    <record id="point_of_sale.res_partner_action_edit_pos" model="ir.actions.act_window">
+        <field name="context">{'default_is_fnb_customer': True}</field>
+    </record>
+</odoo>

@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- View Form cho Chi nhánh -->
+    <record id="view_fnb_branch_form" model="ir.ui.view">
+        <field name="name">fnb.branch.form</field>
+        <field name="model">fnb.branch</field>
+        <field name="arch" type="xml">
+            <form string="Chi Nhánh Nhà Hàng">
+                <header>
+                    <button name="action_regenerate_static_qr_now" type="object" 
+                            string="Tạo Mới Mã QR Ngay" class="btn-primary" 
+                            groups="crm_fnb_customer_care.group_fnb_om,crm_fnb_customer_care.group_fnb_admin"
+                            confirm="Hành động này sẽ hủy ngay lập tức hiệu lực của mã QR cũ tại quán để chống spam. Bạn có chắc chắn muốn tạo mã QR mới ngay bây giờ không?"/>
+                    <button name="action_print_standee" type="object" 
+                            string="In Standee QR (PDF)" class="btn-secondary" icon="fa-print"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_qr_surveys" type="object" class="oe_stat_button" icon="fa-qrcode">
+                            <field name="qr_survey_count" widget="statinfo" string="Lượt Đánh Giá QR"/>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Lưu trữ" bg_color="bg-danger" invisible="active"/>
+                    <group>
+                        <group string="Thông Tin Chi Nhánh">
+                            <field name="name" placeholder="Ví dụ: Chi nhánh Quận 1"/>
+                            <field name="code" placeholder="CN-001 hoặc CN-Q1"/>
+                            <field name="manager_ids" widget="many2many_tags_avatar" placeholder="Chọn các quản lý phụ trách..."/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                            <field name="active" invisible="1"/>
+                        </group>
+                        <group string="Địa Chỉ Phục Vụ">
+                            <field name="address" nolabel="1" placeholder="Nhập địa chỉ cơ sở phục vụ của chi nhánh..."/>
+                        </group>
+                    </group>
+
+                    <group string="Quản Lý Mã QR Tĩnh Tại Quầy / Bàn"
+                           groups="crm_fnb_customer_care.group_fnb_om,crm_fnb_customer_care.group_fnb_admin">
+                        <group>
+                            <field name="qr_rotation_mode" widget="radio"/>
+                            <field name="qr_rotation_days" invisible="qr_rotation_mode != 'scheduled'"/>
+                            <field name="qr_next_rotation_date" invisible="qr_rotation_mode != 'scheduled'"/>
+                            <field name="qr_last_generated_at"/>
+                            <field name="qr_static_url" widget="CopyClipboardChar"/>
+                            <field name="qr_prev_token" invisible="not qr_prev_token"/>
+                            <field name="qr_prev_token_expiry" invisible="not qr_prev_token_expiry"/>
+                        </group>
+                        <group class="text-center">
+                            <field name="qr_static_image" widget="image" class="oe_avatar" options="{'size': [180, 180]}" nolabel="1"/>
+                            <div class="text-body-secondary small mt-1">
+                                <span>Mã QR sắc nét dán tại quầy/bàn để khách quét gửi đánh giá.</span>
+                            </div>
+                        </group>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- View List cho Chi nhánh -->
+    <record id="view_fnb_branch_list" model="ir.ui.view">
+        <field name="name">fnb.branch.list</field>
+        <field name="model">fnb.branch</field>
+        <field name="arch" type="xml">
+            <list string="Danh sách Chi nhánh">
+                <field name="code"/>
+                <field name="name"/>
+                <field name="manager_ids" widget="many2many_tags_avatar"/>
+                <field name="qr_rotation_mode" optional="show"/>
+                <field name="qr_next_rotation_date" optional="show"/>
+                <field name="qr_survey_count" optional="show"/>
+                <!-- Hiển thị công ty trên danh sách nếu bật đa công ty -->
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Action mở danh sách Chi nhánh -->
+    <record id="action_fnb_branch" model="ir.actions.act_window">
+        <field name="name">Chi Nhánh Nhà Hàng</field>
+        <field name="res_model">fnb.branch</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Chưa có chi nhánh nhà hàng nào được thiết lập.
+            </p>
+            <p>
+                Khởi tạo các chi nhánh phục vụ để phân công Quản lý Chi nhánh (BM), quản lý Standee mã QR tĩnh tại bàn và theo dõi chỉ số SLA / KPI theo từng cơ sở.
+            </p>
+        </field>
+    </record>
+
+    <!-- Server Action: Khởi Tạo / Làm Mới Mã QR Hàng Loạt Khi Tích Chọn Nhiều Chi Nhánh -->
+    <record id="action_fnb_branch_bulk_generate_qr" model="ir.actions.server">
+        <field name="name">Khởi Tạo / Làm Mới Mã QR Hàng Loạt</field>
+        <field name="model_id" ref="model_fnb_branch"/>
+        <field name="binding_model_id" ref="model_fnb_branch"/>
+        <field name="binding_view_types">list</field>
+        <field name="state">code</field>
+        <field name="code">
+            action = records.action_bulk_generate_static_qr()
+        </field>
+    </record>
+</odoo>

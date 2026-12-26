@@ -1,0 +1,110 @@
+/* ==========================================================================
+   BOD Executive Dashboard (crm_fnb_customer_care) — Design Tokens v1.0
+   Locked: 2026-12-22 · Status: DESIGN_APPROVED_BY_BO (FINAL LOCKED)
+   Style:  Unslopped 2026 Swiss / Linear / Stripe Executive BI
+   Scope:  Strictly isolated under .o_fnb_bod_dashboard for Odoo 19 OWL 2.0
+   ========================================================================== */
+
+.o_fnb_bod_dashboard {
+  /* Typography */
+  --bod-font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+  /* Quiet Neutral Surfaces (Zero rainbow ambient washes) */
+  --bod-canvas: #F7F8FA;
+  --bod-surface: #FFFFFF;
+  --bod-subtle: #F2F4F7;
+  --bod-subtle-2: #F9FAFB;
+  --bod-border: rgba(15, 23, 42, 0.07);
+  --bod-border-strong: rgba(15, 23, 42, 0.13);
+  --bod-hairline: rgba(15, 23, 42, 0.06);
+
+  /* Ink Hierarchy */
+  --bod-ink-strong: #0B1220;
+  --bod-ink: #1E293B;
+  --bod-ink-2: #475569;
+  --bod-ink-muted: #64748B;
+
+  /* Brand & Data Series Accents */
+  --bod-teal: #0D9488;
+  --bod-teal-deep: #0F766E;
+  --bod-teal-tint: #F0FDFA;
+  --bod-teal-border: rgba(13, 148, 136, 0.24);
+  --bod-blue: #2563EB;
+  --bod-violet: #7C3AED;
+
+  /* Strictly Semantic Status Palette (P_HUMAN) */
+  --bod-ok: #059669;
+  --bod-ok-soft: #10B981;
+  --bod-ok-bg: #ECFDF5;
+  --bod-ok-tx: #065F46;
+  --bod-ok-bd: #A7F3D0;
+
+  --bod-prog: #2563EB;
+  --bod-prog-bg: #EFF6FF;
+  --bod-prog-tx: #1E40AF;
+  --bod-prog-bd: #BFDBFE;
+
+  --bod-warn: #D97706;
+  --bod-warn-soft: #F59E0B;
+  --bod-warn-bg: #FFFBEB;
+  --bod-warn-tx: #92400E;
+  --bod-warn-bd: #FDE68A;
+
+  --bod-bad: #DC2626;
+  --bod-bad-soft: #EF4444;
+  --bod-bad-bg: #FEF2F2;
+  --bod-bad-tx: #991B1B;
+  --bod-bad-bd: #FECACA;
+
+  /* Treemap Severity & Recovery Gradients */
+  --bod-tm-loss-severe: linear-gradient(155deg, #991B1B 0%, #DC2626 100%);
+  --bod-tm-loss-mid: linear-gradient(155deg, #C2410C 0%, #EA580C 100%);
+  --bod-tm-save: linear-gradient(155deg, #0D9488 0%, #059669 100%);
+
+  /* Whisper-Soft Elevation */
+  --bod-sh-sm: 0 1px 2px rgba(15, 23, 42, 0.03);
+  --bod-sh-card: 0 1px 2px rgba(15, 23, 42, 0.03), 0 10px 24px -18px rgba(15, 23, 42, 0.12);
+  --bod-sh-lg: 0 24px 52px -18px rgba(15, 23, 42, 0.20), 0 4px 12px rgba(15, 23, 42, 0.04);
+
+  /* Radii */
+  --bod-r-sm: 9px;
+  --bod-r-md: 12px;
+  --bod-r-lg: 16px;
+  --bod-r-pill: 999px;
+
+  /* Motion Curves */
+  --bod-ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --bod-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* Bold Executive KPI Type Scale (tabular-nums mandatory) */
+  --bod-num-hero: 44px;          /* Section 1 Hero Rev / AOV (36px on < 720px) */
+  --bod-num-hero-unit: 15px;
+  --bod-num-treemap: 34px;       /* Liquid Pressure Treemap hero tile (22px compact, 17px tiny) */
+  --bod-num-cx: 30px;            /* Section 1 Card 3 2x2 CX tiles */
+  --bod-num-mini: 25px;          /* Section 3 3-col retention KPIs */
+  --bod-num-sim: 24px;           /* Section 2 Scenario Simulator gain */
+  --bod-num-flow-hub: 24px;      /* Flow center hub (23px X-Ray hub) */
+  --bod-num-flow-saved: 22px;    /* Flow recovered revenue */
+  --bod-num-flow-net: 21px;      /* Flow stable revenue */
+  --bod-num-sm: 20px;            /* Section 1 bottom 2-col metric strips */
+  --bod-num-flow: 19px;          /* Flow standard nodes (16.5px loss node) */
+  --bod-num-table: 14.5px;       /* Leaderboard net revenue cell */
+  --bod-num-badge: 13.5px;       /* Alert row numeric badge */
+
+  /* Base Container Isolation for Odoo 19 Web Client */
+  font-family: var(--bod-font-sans);
+  color: var(--bod-ink);
+  background: var(--bod-canvas);
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+  height: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  box-sizing: border-box;
+}
+
+.o_fnb_bod_dashboard *,
+.o_fnb_bod_dashboard *::before,
+.o_fnb_bod_dashboard *::after {
+  box-sizing: border-box;
+}

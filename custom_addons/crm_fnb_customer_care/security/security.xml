@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="0">
+        <!-- 1. PRIVILEGE -->
+        <record model="res.groups.privilege" id="module_privilege_fnb_crm">
+            <field name="name">F&amp;B Customer Care</field>
+        </record>
+
+        <!-- 2. GROUPS -->
+        <record id="group_fnb_pos" model="res.groups">
+            <field name="name">POS User</field>
+            <field name="privilege_id" ref="module_privilege_fnb_crm"/>
+            <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+        </record>
+
+        <record id="group_fnb_cskh" model="res.groups">
+            <field name="name">Nhân viên CSKH</field>
+            <field name="privilege_id" ref="module_privilege_fnb_crm"/>
+            <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+        </record>
+
+        <record id="group_fnb_bm" model="res.groups">
+            <field name="name">Quản lý Chi nhánh (BM)</field>
+            <field name="privilege_id" ref="module_privilege_fnb_crm"/>
+            <field name="implied_ids" eval="[(4, ref('base.group_user')), (4, ref('point_of_sale.group_pos_user'))]"/>
+        </record>
+
+        <record id="group_fnb_om" model="res.groups">
+            <field name="name">Operations Manager (OM)</field>
+            <field name="privilege_id" ref="module_privilege_fnb_crm"/>
+            <field name="implied_ids" eval="[(4, ref('group_fnb_cskh')), (4, ref('group_fnb_bm'))]"/>
+        </record>
+
+        <record id="group_fnb_admin" model="res.groups">
+            <field name="name">Quản trị hệ thống (Admin)</field>
+            <field name="privilege_id" ref="module_privilege_fnb_crm"/>
+            <field name="implied_ids" eval="[(4, ref('group_fnb_om'))]"/>
+        </record>
+
+        <!-- 3. RECORD RULES CHO TICKET -->
+        <!-- Đã dùng cú pháp (6, 0, [IDs]) để xóa sạch cache quyền cũ trong Database -->
+        <record id="rule_ticket_pos" model="ir.rule">
+            <field name="name">Ticket: POS không xem vé Back-Office (Chặn 100%)</field>
+            <field name="model_id" ref="model_crm_fnb_ticket"/>
+            <field name="domain_force">[(0, '=', 1)]</field>
+            <field name="groups" eval="[(6, 0, [ref('group_fnb_pos')])]"/>
+        </record>
+
+        <record id="rule_ticket_cskh" model="ir.rule">
+            <field name="name">Ticket: CSKH chỉ thấy ticket được assign hoặc tự tạo</field>
+            <field name="model_id" ref="model_crm_fnb_ticket"/>
+            <field name="domain_force">['|', '|', ('create_uid', '=', user.id), ('cskh_id', '=', user.id), ('user_id', '=', user.id)]</field>
+            <field name="groups" eval="[(6, 0, [ref('group_fnb_cskh')])]"/>
+        </record>
+
+        <record id="rule_ticket_bm" model="ir.rule">
+            <field name="name">Ticket: BM chỉ thấy ticket thuộc chi nhánh mình</field>
+            <field name="model_id" ref="model_crm_fnb_ticket"/>
+            <field name="domain_force">[('branch_id.manager_ids', 'in', user.id)]</field>
+            <field name="groups" eval="[(6, 0, [ref('group_fnb_bm')])]"/>
+        </record>
+
+        <record id="rule_ticket_all" model="ir.rule">
+            <field name="name">Ticket: OM và Admin thấy tất cả</field>
+            <field name="model_id" ref="model_crm_fnb_ticket"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+            <field name="groups" eval="[(6, 0, [ref('group_fnb_om'), ref('group_fnb_admin')])]"/>
+        </record>
+
+        <!-- 4. RECORD RULES CHO ARCHIVE REQUEST -->
+        <record id="rule_archive_request_cskh" model="ir.rule">
+            <field name="name">Archive Request: CSKH chỉ thấy phiếu của mình</field>
+            <field name="model_id" ref="model_crm_fnb_archive_request"/>
+            <field name="domain_force">[('requester_id', '=', user.id)]</field>
+            <field name="groups" eval="[(6, 0, [ref('group_fnb_cskh')])]"/>
+        </record>
+
+        <record id="rule_archive_request_bm" model="ir.rule">
+            <field name="name">Archive Request: BM thấy phiếu thuộc chi nhánh</field>
+            <field name="model_id" ref="model_crm_fnb_archive_request"/>
+            <field name="domain_force">[('branch_id.manager_ids', 'in', user.id)]</field>
+            <field name="groups" eval="[(6, 0, [ref('group_fnb_bm')])]"/>
+        </record>
+
+        <record id="rule_archive_request_all" model="ir.rule">
+            <field name="name">Archive Request: OM và Admin thấy tất cả</field>
+            <field name="model_id" ref="model_crm_fnb_archive_request"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+            <field name="groups" eval="[(6, 0, [ref('group_fnb_om'), ref('group_fnb_admin')])]"/>
+        </record>
+
+        <!-- 5. RECORD RULES CHO KPI TARGET -->
+        <record id="rule_kpi_target_bm" model="ir.rule">
+            <field name="name">KPI Target: BM chỉ thấy chỉ tiêu chi nhánh mình quản lý</field>
+            <field name="model_id" ref="model_crm_fnb_kpi_target"/>
+            <field name="domain_force">[('branch_id.manager_ids', 'in', user.id)]</field>
+            <field name="groups" eval="[(6, 0, [ref('group_fnb_bm')])]"/>
+        </record>
+
+        <record id="rule_kpi_target_all" model="ir.rule">
+            <field name="name">KPI Target: CSKH, OM và Admin thấy tất cả</field>
+            <field name="model_id" ref="model_crm_fnb_kpi_target"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+            <field name="groups" eval="[(6, 0, [ref('group_fnb_cskh'), ref('group_fnb_om'), ref('group_fnb_admin')])]"/>
+        </record>
+
+        <!-- 6. RECORD RULES CHO SURVEY RESPONSE -->
+        <record id="rule_survey_response_bm" model="ir.rule">
+            <field name="name">Survey: BM chỉ thấy khảo sát thuộc chi nhánh mình</field>
+            <field name="model_id" ref="model_crm_fnb_survey_response"/>
+            <field name="domain_force">[('branch_id.manager_ids', 'in', user.id)]</field>
+            <field name="groups" eval="[(6, 0, [ref('group_fnb_bm')])]"/>
+        </record>
+
+        <record id="rule_survey_response_cskh" model="ir.rule">
+            <field name="name">Survey: CSKH thấy tất cả để xử lý hỗ trợ</field>
+            <field name="model_id" ref="model_crm_fnb_survey_response"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+            <field name="groups" eval="[(6, 0, [ref('group_fnb_cskh')])]"/>
+        </record>
+
+        <record id="rule_survey_response_all" model="ir.rule">
+            <field name="name">Survey: OM và Admin thấy tất cả</field>
+            <field name="model_id" ref="model_crm_fnb_survey_response"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+            <field name="groups" eval="[(6, 0, [ref('group_fnb_om'), ref('group_fnb_admin')])]"/>
+        </record>
+
+        <!-- 7. RECORD RULES CHO POS ORDER -->
+        <record id="rule_pos_order_bm" model="ir.rule">
+            <field name="name">POS Order: BM chỉ thấy đơn hàng điểm bán thuộc chi nhánh mình</field>
+            <field name="model_id" ref="point_of_sale.model_pos_order"/>
+            <field name="domain_force">['|', ('config_id.fnb_branch_id', '=', False), ('config_id.fnb_branch_id.manager_ids', 'in', user.id)]</field>
+            <field name="groups" eval="[(6, 0, [ref('group_fnb_bm')])]"/>
+        </record>
+
+        <record id="rule_pos_order_all" model="ir.rule">
+            <field name="name">POS Order: OM, Admin và POS Manager thấy và tạo tất cả</field>
+            <field name="model_id" ref="point_of_sale.model_pos_order"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+            <field name="groups" eval="[(6, 0, [ref('group_fnb_om'), ref('group_fnb_admin'), ref('point_of_sale.group_pos_manager')])]"/>
+        </record>
+    </data>
+</odoo>

@@ -1,0 +1,1055 @@
+<?xml version="1.0" encoding="utf-8"?>
+<templates xml:space="preserve">
+    <t t-name="crm_fnb_customer_care.FnbBodExecutiveDashboard">
+        <div class="o_fnb_bod_dashboard" t-ref="root">
+
+            <!-- ================= ERROR / ACCESS DENIED (403) ================= -->
+            <t t-if="state.errorMode">
+                <div class="bod-error-wrap">
+                    <div class="brand-mark" style="margin:0 auto 14px;">BC</div>
+                    <h2 class="bod-error-title">
+                        <t t-if="state.errorMode === 'forbidden'">Không có quyền truy cập Báo cáo Điều hành</t>
+                        <t t-else="">Không thể tải dữ liệu điều hành</t>
+                    </h2>
+                    <p class="bod-error-desc"><t t-esc="state.errorMessage"/></p>
+                    <button t-if="state.errorMode !== 'forbidden'" class="k-btn active" type="button" t-on-click="refreshData">
+                        Thử lại
+                    </button>
+                </div>
+            </t>
+
+            <!-- ================= MAIN DASHBOARD ================= -->
+            <t t-else="">
+                <!-- STICKY FROSTED COMMAND BAR -->
+                <header t-attf-class="cmd-bar {{state.isScrolled ? 'scrolled' : ''}}">
+                    <div class="cmd-inner">
+                        <div class="cmd-row">
+                            <div class="brand-group">
+                                <div class="brand-mark">BC</div>
+                                <div>
+                                    <div class="brand-title">Điều Hành Chuỗi F&amp;B</div>
+                                    <div class="brand-sub">
+                                        <span class="live-dot"/>
+                                        <span><t t-esc="scopeSummaryText"/></span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <nav class="lens-track" t-ref="lensTrack" aria-label="Góc nhìn điều hành">
+                                <div class="lens-indicator"
+                                     t-attf-style="transform: translateX({{state.lensLeft}}px); width: {{state.lensWidth}}px;"/>
+                                <t t-foreach="lenses" t-as="ln" t-key="ln.key">
+                                    <button type="button"
+                                            t-attf-class="lens-btn {{state.lens === ln.key ? 'active' : ''}}"
+                                            t-att-data-lens="ln.key"
+                                            t-on-click="() => this.setLens(ln.key)">
+                                        <t t-esc="ln.label"/>
+                                    </button>
+                                </t>
+                            </nav>
+
+                            <div class="cmd-right">
+                                <button class="k-btn" type="button" t-on-click="refreshData" t-att-disabled="state.isLoading" title="Làm tươi dữ liệu thực tế">
+                                    <t t-if="state.isLoading">Đang tải...</t>
+                                    <t t-else="">Làm tươi</t>
+                                </button>
+                                <button class="k-btn" type="button" t-on-click="openPalette">
+                                    <span>Tìm nhanh</span>
+                                    <span class="kbd">Ctrl+K</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="filter-row">
+                            <div class="branch-pills" aria-label="Chi nhánh">
+                                <button type="button"
+                                        t-attf-class="b-pill {{!state.selectedBranchId ? 'active' : ''}}"
+                                        t-on-click="() => this.selectBranch(null)">
+                                    Toàn chuỗi
+                                </button>
+                                <t t-foreach="branchList" t-as="br" t-key="br.branch_id">
+                                    <button type="button"
+                                            t-attf-class="b-pill {{state.selectedBranchId === br.branch_id ? 'active' : ''}}"
+                                            t-on-click="() => this.selectBranch(br.branch_id)">
+                                        <t t-esc="br.branch_name"/>
+                                    </button>
+                                </t>
+                            </div>
+
+                            <div class="seg-grp" role="group" aria-label="Kỳ báo cáo">
+                                <t t-foreach="periodOptions" t-as="po" t-key="po.key">
+                                    <button type="button"
+                                            t-attf-class="seg-btn {{state.periodPreset === po.key ? 'active' : ''}}"
+                                            t-on-click="() => this.setPeriod(po.key)">
+                                        <t t-esc="po.label"/>
+                                    </button>
+                                </t>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Scroll Pulse Micro-Ticker -->
+                    <div t-attf-class="pulse-ticker {{state.showTicker and state.data ? 'show' : ''}}">
+                        <div class="ticker-inner" t-if="state.data">
+                            <div class="tick-group">
+                                <span class="tick-item"><t t-esc="activeBranchLabel"/></span>
+                                <span class="tick-item">
+                                    Doanh thu thuần <strong><t t-esc="heroView.revTicker"/></strong>
+                                    <t t-if="heroView.revDeltaText !== '—'">
+                                        <span t-attf-class="{{heroView.revDeltaIsUp ? 'tick-up' : 'tick-down'}}"> <t t-esc="heroView.revDeltaText"/></span>
+                                    </t>
+                                </span>
+                                <span class="tick-item">AOV <strong><t t-esc="heroView.aovTicker"/></strong></span>
+                                <span class="tick-item">CSAT <strong><t t-esc="heroView.csatText"/>★</strong></span>
+                                <span class="tick-item">Thu hồi <strong><t t-esc="heroView.recRateText"/>%</strong></span>
+                            </div>
+                            <div class="tick-group">
+                                <span class="tick-item">Cảnh báo <span class="tick-hot"><t t-esc="exceptionsView.totalCount"/> mục</span></span>
+                            </div>
+                        </div>
+                    </div>
+                </header>
+
+                <!-- LOADING SKELETON (INITIAL LOAD) -->
+                <main class="shell" t-if="state.isLoading and !state.data">
+                    <div class="hero-grid">
+                        <t t-foreach="[1, 2, 3, 4]" t-as="sk" t-key="sk">
+                            <div class="bod-card hero-card">
+                                <div class="bod-skeleton" style="height:18px; width:55%;"/>
+                                <div class="bod-skeleton" style="height:44px; width:75%; margin-top:8px;"/>
+                                <div class="bod-skeleton" style="height:36px; width:100%; margin-top:10px;"/>
+                                <div class="bod-skeleton" style="height:56px; width:100%; margin-top:12px;"/>
+                            </div>
+                        </t>
+                    </div>
+                    <div class="bod-card">
+                        <div class="bod-skeleton" style="height:280px; width:100%;"/>
+                    </div>
+                </main>
+
+                <!-- DASHBOARD CONTENT -->
+                <main class="shell" t-if="state.data">
+
+                    <!-- ================= TẦNG 1: 4 HERO EXECUTIVE CARDS ================= -->
+                    <section class="lens-section reveal r1">
+                        <div class="hero-grid">
+
+                            <!-- CARD 1: DOANH THU THUẦN -->
+                            <article class="bod-card hero-card" id="secRevenue">
+                                <div>
+                                    <div class="card-head">
+                                        <h2 class="card-title">Doanh Thu Thuần</h2>
+                                        <span t-attf-class="st-pill {{heroView.revPill.cls}}">
+                                            <t t-esc="heroView.revPill.label"/>
+                                        </span>
+                                    </div>
+
+                                    <div class="hero-num">
+                                        <span t-ref="revNum"><t t-esc="heroView.revDisplay.numStr"/></span>
+                                        <span class="hero-unit" t-ref="revUnit"><t t-esc="heroView.revDisplay.unitStr"/></span>
+                                    </div>
+                                    <div class="cmp-row">
+                                        <span t-attf-class="delta {{heroView.revDeltaCls}}"><t t-esc="heroView.revDeltaText"/></span>
+                                        <span><t t-esc="prevPeriodLabel"/></span>
+                                    </div>
+
+                                    <t t-if="revSpark.hasData">
+                                        <div class="spark-wrap"
+                                             t-on-pointermove="(ev) => this.onSparkMove(ev, 'rev')"
+                                             t-on-pointerleave="() => this.onSparkLeave('rev')">
+                                            <svg class="spark-svg" viewBox="0 0 260 38" preserveAspectRatio="none">
+                                                <defs>
+                                                    <linearGradient id="bodSgRev" x1="0" y1="0" x2="0" y2="1">
+                                                        <stop offset="0%" stop-color="#0D9488" stop-opacity="0.20"/>
+                                                        <stop offset="100%" stop-color="#0D9488" stop-opacity="0.01"/>
+                                                    </linearGradient>
+                                                </defs>
+                                                <path t-att-d="revSpark.areaD" fill="url(#bodSgRev)"/>
+                                                <path t-att-d="revSpark.lineD" fill="none" stroke="#0D9488" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                                                <line t-ref="revSparkLine" x1="0" y1="0" x2="0" y2="38" stroke="#0D9488" stroke-width="1.1" stroke-dasharray="2 2" style="display:none;"/>
+                                                <circle t-ref="revSparkDot" cx="0" cy="0" r="3.6" fill="#fff" stroke="#0D9488" stroke-width="2.2" style="display:none;"/>
+                                                <circle t-ref="revSparkLastDot" t-att-cx="revSpark.lastPt.x" t-att-cy="revSpark.lastPt.y" r="2.8" fill="#0D9488"/>
+                                            </svg>
+                                            <div class="spark-meta">
+                                                <span>14 ngày</span>
+                                                <strong t-ref="revSparkNote"><t t-esc="revSpark.note"/></strong>
+                                            </div>
+                                        </div>
+                                    </t>
+
+                                    <div class="goal-wrap">
+                                        <div class="goal-head">
+                                            <span><t t-esc="heroView.revGoalText"/></span>
+                                            <strong><t t-esc="heroView.revAchText"/></strong>
+                                        </div>
+                                        <div class="goal-track">
+                                            <div class="goal-fill" t-attf-style="width:{{heroView.revGoalPct}}%; background:{{heroView.revPill.color}};"/>
+                                            <span class="goal-tick"/>
+                                        </div>
+                                    </div>
+
+                                    <div class="mini-bar" aria-label="Cơ cấu doanh thu">
+                                        <div t-attf-style="width:{{heroView.memShare}}%; background:#0D9488;"/>
+                                        <div t-attf-style="width:{{heroView.walkShare}}%; background:#94A3B8;"/>
+                                        <div t-attf-style="width:{{heroView.b2bShare}}%; background:#2563EB;"/>
+                                    </div>
+                                    <div class="bar-legend">
+                                        <span><i class="dot-i" style="background:#0D9488;"/>Hội viên <strong><t t-esc="heroView.memShare"/>%</strong></span>
+                                        <span><i class="dot-i" style="background:#94A3B8;"/>Vãng lai <strong><t t-esc="heroView.walkShare"/>%</strong></span>
+                                        <span><i class="dot-i" style="background:#2563EB;"/>B2B <strong><t t-esc="heroView.b2bShare"/>%</strong></span>
+                                    </div>
+                                </div>
+
+                                <div class="twin-strip">
+                                    <t t-if="heroView.hasCostData">
+                                        <div class="sm-box">
+                                            <div class="sm-lbl">Lợi nhuận gộp</div>
+                                            <div class="sm-val"><t t-esc="heroView.grossProfitShort"/></div>
+                                            <div class="sm-sub"><t t-esc="heroView.grossProfitDelta"/></div>
+                                        </div>
+                                        <div class="sm-box">
+                                            <div class="sm-lbl">Biên lãi gộp</div>
+                                            <div class="sm-val"><t t-esc="heroView.marginPctText"/></div>
+                                            <div class="sm-sub"><t t-esc="heroView.marginDeltaText"/></div>
+                                        </div>
+                                    </t>
+                                    <t t-else="">
+                                        <div class="sm-notice">Chưa có giá vốn món — tạm ẩn biên lãi gộp.</div>
+                                    </t>
+                                </div>
+                            </article>
+
+                            <!-- CARD 2: AOV & SỐ ĐƠN -->
+                            <article class="bod-card hero-card" id="secAov">
+                                <div>
+                                    <div class="card-head">
+                                        <h2 class="card-title">Giá Trị TB / Đơn (AOV)</h2>
+                                        <span t-attf-class="st-pill {{heroView.aovPill.cls}}">
+                                            <t t-esc="heroView.aovPill.label"/>
+                                        </span>
+                                    </div>
+
+                                    <div class="hero-num">
+                                        <span t-ref="aovNum"><t t-esc="heroView.aovDisplay.numStr"/></span>
+                                        <span class="hero-unit" t-ref="aovUnit"><t t-esc="heroView.aovDisplay.unitStr"/></span>
+                                    </div>
+                                    <div class="cmp-row">
+                                        <span t-attf-class="delta {{heroView.aovDeltaCls}}"><t t-esc="heroView.aovDeltaText"/></span>
+                                        <span>· <strong><t t-esc="heroView.validOrderCount"/></strong> đơn</span>
+                                    </div>
+
+                                    <t t-if="aovSpark.hasData">
+                                        <div class="spark-wrap"
+                                             t-on-pointermove="(ev) => this.onSparkMove(ev, 'aov')"
+                                             t-on-pointerleave="() => this.onSparkLeave('aov')">
+                                            <svg class="spark-svg" viewBox="0 0 260 38" preserveAspectRatio="none">
+                                                <defs>
+                                                    <linearGradient id="bodSgAov" x1="0" y1="0" x2="0" y2="1">
+                                                        <stop offset="0%" stop-color="#2563EB" stop-opacity="0.20"/>
+                                                        <stop offset="100%" stop-color="#2563EB" stop-opacity="0.01"/>
+                                                    </linearGradient>
+                                                </defs>
+                                                <path t-att-d="aovSpark.areaD" fill="url(#bodSgAov)"/>
+                                                <path t-att-d="aovSpark.lineD" fill="none" stroke="#2563EB" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                                                <line t-ref="aovSparkLine" x1="0" y1="0" x2="0" y2="38" stroke="#2563EB" stroke-width="1.1" stroke-dasharray="2 2" style="display:none;"/>
+                                                <circle t-ref="aovSparkDot" cx="0" cy="0" r="3.6" fill="#fff" stroke="#2563EB" stroke-width="2.2" style="display:none;"/>
+                                                <circle t-ref="aovSparkLastDot" t-att-cx="aovSpark.lastPt.x" t-att-cy="aovSpark.lastPt.y" r="2.8" fill="#2563EB"/>
+                                            </svg>
+                                            <div class="spark-meta">
+                                                <span>14 ngày</span>
+                                                <strong t-ref="aovSparkNote"><t t-esc="aovSpark.note"/></strong>
+                                            </div>
+                                        </div>
+                                    </t>
+
+                                    <div class="goal-wrap">
+                                        <div class="goal-head">
+                                            <span><t t-esc="heroView.aovGoalText"/></span>
+                                            <strong><t t-esc="heroView.aovAchText"/></strong>
+                                        </div>
+                                        <div class="goal-track">
+                                            <div class="goal-fill" t-attf-style="width:{{heroView.aovGoalPct}}%; background:{{heroView.aovPill.color}};"/>
+                                            <span class="goal-tick"/>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="twin-strip">
+                                    <div class="sm-box">
+                                        <div class="sm-lbl">Hoàn &amp; Hủy Đơn</div>
+                                        <div class="sm-val"><t t-esc="heroView.refundRateText"/>%</div>
+                                        <div class="sm-sub"><strong><t t-esc="heroView.refundAmtShort"/></strong> · <t t-esc="heroView.refundCnt"/> đơn</div>
+                                    </div>
+                                    <div class="sm-box">
+                                        <div class="sm-lbl">Đơn Phát Sinh Sự Cố</div>
+                                        <div class="sm-val"><t t-esc="heroView.incRateText"/>%</div>
+                                        <div class="sm-sub"><strong><t t-esc="heroView.incAmtShort"/></strong> · <strong><t t-esc="heroView.incOntimeText"/>%</strong> đúng hạn</div>
+                                    </div>
+                                </div>
+                            </article>
+
+                            <!-- CARD 3: TRẢI NGHIỆM KHÁCH HÀNG (2x2) -->
+                            <article class="bod-card hero-card" id="secBrand">
+                                <div style="display:flex; flex-direction:column; flex:1;">
+                                    <div class="card-head">
+                                        <h2 class="card-title">Trải Nghiệm Khách Hàng</h2>
+                                        <span t-attf-class="st-pill {{heroView.cxPill.cls}}">
+                                            <t t-esc="heroView.cxPill.label"/>
+                                        </span>
+                                    </div>
+
+                                    <div class="cx-grid">
+                                        <div class="cx-tile">
+                                            <div class="cx-top">
+                                                <span>CSAT Hài Lòng</span>
+                                                <span t-attf-style="color:{{heroView.csatDotColor}};">●</span>
+                                            </div>
+                                            <div class="cx-num">
+                                                <span t-ref="csatNum"><t t-esc="heroView.csatText"/></span><span style="font-size:13px; color:#F59E0B;"> ★</span>
+                                            </div>
+                                            <div class="cx-sub">
+                                                <span>Quét QR <strong><t t-esc="heroView.qrRateText"/>%</strong></span>
+                                                <span><t t-esc="heroView.csatDeltaText"/></span>
+                                            </div>
+                                        </div>
+
+                                        <div class="cx-tile">
+                                            <div class="cx-top">
+                                                <span>Chỉ Số NPS</span>
+                                                <span t-attf-style="color:{{heroView.npsDotColor}};">●</span>
+                                            </div>
+                                            <div class="cx-num"><span t-ref="npsNum"><t t-esc="heroView.npsText"/></span></div>
+                                            <div class="cx-sub">
+                                                <span>Tích cực <strong><t t-esc="heroView.promPctText"/>%</strong></span>
+                                                <span>Phản đối <t t-esc="heroView.detPctText"/>%</span>
+                                            </div>
+                                        </div>
+
+                                        <div class="cx-tile clickable" t-on-click="() => this.openDrawer('speed')">
+                                            <div class="cx-top">
+                                                <span>Cam Kết SLA</span>
+                                                <span class="drill-link">↗</span>
+                                            </div>
+                                            <div class="cx-num">
+                                                <span t-ref="slaNum"><t t-esc="heroView.slaText"/></span><span style="font-size:13px;">%</span>
+                                            </div>
+                                            <div class="cx-sub">
+                                                <span>Xử lý TB <strong><t t-esc="heroView.mttrText"/>h</strong></span>
+                                                <span><t t-esc="heroView.slaDeltaText"/></span>
+                                            </div>
+                                        </div>
+
+                                        <div class="cx-tile clickable" t-on-click="() => this.openDrawer('sentiment')">
+                                            <div class="cx-top">
+                                                <span>Tỷ Lệ Thu Hồi</span>
+                                                <span class="drill-link">↗</span>
+                                            </div>
+                                            <div class="cx-num">
+                                                <span t-ref="recRateNum"><t t-esc="heroView.recRateText"/></span><span style="font-size:13px;">%</span>
+                                            </div>
+                                            <div class="cx-sub">
+                                                <span>Thu hồi <strong><t t-esc="heroView.recRevShort"/></strong></span>
+                                                <span><t t-esc="state.recoveryWindow"/>N</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </article>
+
+                            <!-- CARD 4: CẢNH BÁO ĐIỀU HÀNH (REALTIME G01) -->
+                            <article class="bod-card hero-card" id="secUrgent">
+                                <div>
+                                    <div class="card-head">
+                                        <h2 class="card-title">Cảnh Báo Điều Hành</h2>
+                                        <span t-attf-class="st-pill {{exceptionsView.totalCount > 0 ? 'st-warning' : 'st-achieved'}}">
+                                            <t t-esc="exceptionsView.totalCount"/> mục
+                                        </span>
+                                    </div>
+                                    <div class="exc-list">
+                                        <t t-foreach="exceptionsView.rows" t-as="ex" t-key="ex.key">
+                                            <button class="exc-row" type="button" t-on-click="() => this.openExceptionDrawer(ex)">
+                                                <span class="exc-lbl"><t t-esc="ex.label"/></span>
+                                                <span t-attf-class="exc-badge {{ex.tone}}"><t t-esc="ex.count"/></span>
+                                            </button>
+                                        </t>
+                                    </div>
+                                </div>
+                            </article>
+
+                        </div>
+                    </section>
+
+                    <!-- ================= TẦNG 2: HIỆU SUẤT CHI NHÁNH ================= -->
+                    <section t-attf-class="lens-section reveal r2 {{showBranchesSection ? '' : 'hidden'}}" id="secBranches">
+                        <div class="bod-card" id="secMatrixCard">
+                            <div class="card-head">
+                                <h2 class="card-title">Hiệu Suất <t t-esc="branchList.length"/> Chi Nhánh</h2>
+                                <div class="branch-tools">
+                                    <button type="button"
+                                            t-attf-class="k-btn {{state.compareOpen ? 'active' : ''}}"
+                                            t-if="branchList.length >= 2"
+                                            t-on-click="toggleCompare">
+                                        So sánh chi nhánh
+                                    </button>
+                                    <button type="button"
+                                            class="k-btn"
+                                            t-if="state.selectedBranchId"
+                                            t-on-click="() => this.selectBranch(null)">
+                                        Toàn chuỗi
+                                    </button>
+                                </div>
+                            </div>
+
+                            <t t-if="!branchList.length">
+                                <div class="bod-empty-box">Chưa có chi nhánh hoạt động trong hệ thống.</div>
+                            </t>
+                            <t t-else="">
+                                <div class="split-75" t-ref="matrixWrap">
+                                    <div>
+                                        <div class="quad-summary">
+                                            <span class="qs-pill qb-star">
+                                                <t t-esc="matrixView.counts.star"/> Dẫn đầu<t t-if="matrixView.upgraded > 0"> (+<t t-esc="matrixView.upgraded"/>)</t>
+                                            </span>
+                                            <span class="qs-pill qb-burn"><t t-esc="matrixView.counts.brand_burn"/> Cảnh báo CX</span>
+                                            <span class="qs-pill qb-quiet"><t t-esc="matrixView.counts.low_traffic"/> Cần tăng trưởng</span>
+                                            <span class="qs-pill qb-alert"><t t-esc="matrixView.counts.red_alert"/> Cần chấn chỉnh</span>
+                                        </div>
+
+                                        <svg class="quad-svg" viewBox="0 0 640 338" xmlns="http://www.w3.org/2000/svg" aria-label="Bản đồ định vị chi nhánh">
+                                            <defs>
+                                                <marker id="bodSimArr" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="5" markerHeight="5" orient="auto">
+                                                    <path d="M0 1 L7 4 L0 7 z" fill="#0F172A"/>
+                                                </marker>
+                                                <filter id="bodPillShadow" x="-15%" y="-20%" width="130%" height="150%">
+                                                    <feDropShadow dx="0" dy="1.5" stdDeviation="2" flood-color="#0F172A" flood-opacity="0.08"/>
+                                                </filter>
+                                            </defs>
+                                            <rect x="46" y="18" t-att-width="matrixView.tx - 46" t-att-height="matrixView.ty - 18" fill="#F1F5FF" rx="6"/>
+                                            <rect t-att-x="matrixView.tx" y="18" t-att-width="620 - matrixView.tx" t-att-height="matrixView.ty - 18" fill="#ECFDF5" rx="6"/>
+                                            <rect x="46" t-att-y="matrixView.ty" t-att-width="matrixView.tx - 46" t-att-height="302 - matrixView.ty" fill="#FEF2F2" rx="6"/>
+                                            <rect t-att-x="matrixView.tx" t-att-y="matrixView.ty" t-att-width="620 - matrixView.tx" t-att-height="302 - matrixView.ty" fill="#FFFBEB" rx="6"/>
+                                            <line t-att-x1="matrixView.tx" y1="18" t-att-x2="matrixView.tx" y2="302" stroke="#94A3B8" stroke-width="1" stroke-dasharray="4 4"/>
+                                            <line x1="46" t-att-y1="matrixView.ty" x2="620" t-att-y2="matrixView.ty" stroke="#94A3B8" stroke-width="1" stroke-dasharray="4 4"/>
+
+                                            <text x="56" y="35" font-size="9.5" font-weight="800" fill="#1E40AF" opacity="0.82">CẦN TĂNG TRƯỞNG</text>
+                                            <text x="610" y="35" text-anchor="end" font-size="9.5" font-weight="800" fill="#065F46" opacity="0.9">DẪN ĐẦU</text>
+                                            <text x="56" y="293" font-size="9.5" font-weight="800" fill="#991B1B" opacity="0.82">CẦN CHẤN CHỈNH</text>
+                                            <text x="610" y="293" text-anchor="end" font-size="9.5" font-weight="800" fill="#92400E" opacity="0.88">CẢNH BÁO CX</text>
+                                            <text x="333" y="330" text-anchor="middle" font-size="10.5" font-weight="700" fill="#64748B">Hiệu quả kinh doanh →</text>
+                                            <text x="15" y="160" text-anchor="middle" font-size="10.5" font-weight="700" fill="#64748B" transform="rotate(-90 15 160)">Trải nghiệm CX ↑</text>
+
+                                            <t t-foreach="matrixView.ticks" t-as="tk" t-key="tk.val">
+                                                <text t-att-x="tk.px" y="316" text-anchor="middle" font-size="9.5"
+                                                      t-att-font-weight="tk.isThresh ? '800' : '600'"
+                                                      t-att-fill="tk.isThresh ? '#0F172A' : '#94A3B8'"><t t-esc="tk.val"/></text>
+                                                <text x="38" t-att-y="tk.py + 3" text-anchor="end" font-size="9.5"
+                                                      t-att-font-weight="tk.isThresh ? '800' : '600'"
+                                                      t-att-fill="tk.isThresh ? '#0F172A' : '#94A3B8'"><t t-esc="tk.val"/></text>
+                                            </t>
+
+                                            <!-- Ghost trajectory when simulator is active -->
+                                            <t t-foreach="matrixView.placed" t-as="it" t-key="'g_' + it.branch_id">
+                                                <t t-if="it.hasTrail">
+                                                    <circle t-att-cx="it.bx" t-att-cy="it.by" t-att-r="it.ghostR" fill="none" t-att-stroke="it.baseCol" stroke-width="1.4" stroke-dasharray="3 2" opacity="0.62"/>
+                                                    <line t-att-x1="it.bx" t-att-y1="it.by" t-att-x2="it.sx" t-att-y2="it.sy" stroke="#0F172A" stroke-width="1.3" stroke-dasharray="3 2" opacity="0.52" marker-end="url(#bodSimArr)"/>
+                                                </t>
+                                            </t>
+
+                                            <!-- Dots + Relaxed Leader Pills -->
+                                            <t t-foreach="matrixView.placed" t-as="it" t-key="'p_' + it.branch_id">
+                                                <g class="callout-g"
+                                                   t-att-data-branch-id="it.branch_id"
+                                                   t-on-mouseenter="(ev) => this.onBranchHover(it, ev)"
+                                                   t-on-mousemove="moveTooltip"
+                                                   t-on-mouseleave="onBranchLeave"
+                                                   t-on-click="() => this.selectBranch(it.branch_id)">
+                                                    <line class="leader-line" t-att-x1="it.sx" t-att-y1="it.sy" t-att-x2="it.lx" t-att-y2="it.ly" t-att-stroke="it.col" stroke-width="1.1" opacity="0.55"/>
+                                                    <circle t-att-cx="it.sx" t-att-cy="it.sy" t-att-r="it.r" t-att-fill="it.col"
+                                                            t-att-stroke="state.selectedBranchId === it.branch_id ? '#0B1220' : '#FFFFFF'"
+                                                            t-att-stroke-width="state.selectedBranchId === it.branch_id ? 2.5 : 2"/>
+                                                    <rect t-att-x="it.x" t-att-y="it.y" t-att-width="it.w" t-att-height="it.h" rx="6"
+                                                          t-att-fill="state.selectedBranchId === it.branch_id ? '#0B1220' : '#FFFFFF'"
+                                                          t-att-stroke="it.col" stroke-width="1" filter="url(#bodPillShadow)"/>
+                                                    <text t-att-x="it.x + it.w / 2" t-att-y="it.y + 14" text-anchor="middle" font-size="10.5" font-weight="700"
+                                                          t-att-fill="state.selectedBranchId === it.branch_id ? '#FFFFFF' : '#0B1220'">
+                                                        <t t-esc="it.name"/>
+                                                    </text>
+                                                </g>
+                                            </t>
+                                        </svg>
+                                    </div>
+
+                                    <div>
+                                        <table class="lb-table">
+                                            <thead>
+                                                <tr>
+                                                    <th>Chi nhánh</th>
+                                                    <th>KD / CX</th>
+                                                    <th>Phân nhóm</th>
+                                                    <th style="text-align:right;">Doanh thu thuần</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <t t-foreach="matrixView.rows" t-as="row" t-key="row.branch_id">
+                                                    <tr t-attf-class="lb-row {{state.selectedBranchId === row.branch_id ? 'selected' : ''}}"
+                                                        t-att-data-branch-id="row.branch_id"
+                                                        t-on-mouseenter="(ev) => this.onBranchHover(row, ev)"
+                                                        t-on-mousemove="moveTooltip"
+                                                        t-on-mouseleave="onBranchLeave"
+                                                        t-on-click="() => this.selectBranch(row.branch_id)">
+                                                        <td>
+                                                            <div style="font-weight:700; color:var(--ink-strong);"><t t-esc="row.branch_name"/></div>
+                                                            <div style="font-size:10.5px; color:var(--ink-muted);"><t t-esc="row.branch_code"/></div>
+                                                        </td>
+                                                        <td>
+                                                            <div class="score-pair">
+                                                                <div class="sp-line">
+                                                                    <span style="color:var(--teal-deep);">KD</span>
+                                                                    <div class="sp-track"><div class="sp-fill" t-attf-style="width:{{row.simBiz}}%; background:#0D9488;"/></div>
+                                                                    <span><t t-esc="row.simBizText"/></span>
+                                                                </div>
+                                                                <div class="sp-line">
+                                                                    <span style="color:var(--blue);">CX</span>
+                                                                    <div class="sp-track"><div class="sp-fill" t-attf-style="width:{{row.simCx}}%; background:#2563EB;"/></div>
+                                                                    <span><t t-esc="row.simCxText"/></span>
+                                                                </div>
+                                                            </div>
+                                                        </td>
+                                                        <td>
+                                                            <span t-attf-class="q-badge {{row.qMeta.pillCls}}"><t t-esc="row.qMeta.label"/></span>
+                                                        </td>
+                                                        <td class="lb-rev-cell"><t t-esc="row.revShort"/></td>
+                                                    </tr>
+                                                </t>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+
+                                <!-- HEAD-TO-HEAD TORNADO COMPARE -->
+                                <div class="compare-panel" t-if="state.compareOpen and compareView">
+                                    <div class="cmp-header">
+                                        <div class="cmp-title">Đối Chiếu Chi Nhánh</div>
+                                        <div class="cmp-selects">
+                                            <select class="cmp-select sa" aria-label="Chi nhánh A" t-on-change="onCompareChangeA">
+                                                <t t-foreach="branchList" t-as="b" t-key="'ca_' + b.branch_id">
+                                                    <option t-att-value="b.branch_id" t-att-selected="state.cmpA === b.branch_id">
+                                                        <t t-esc="b.branch_name"/>
+                                                    </option>
+                                                </t>
+                                            </select>
+                                            <span style="font-size:11px; font-weight:700; color:var(--ink-muted);">vs</span>
+                                            <select class="cmp-select sb" aria-label="Chi nhánh B" t-on-change="onCompareChangeB">
+                                                <t t-foreach="branchList" t-as="b" t-key="'cb_' + b.branch_id">
+                                                    <option t-att-value="b.branch_id" t-att-selected="state.cmpB === b.branch_id">
+                                                        <t t-esc="b.branch_name"/>
+                                                    </option>
+                                                </t>
+                                            </select>
+                                            <button class="bod-close-btn" type="button" t-on-click="toggleCompare" aria-label="Đóng">×</button>
+                                        </div>
+                                    </div>
+                                    <div class="cmp-takeaway"><t t-esc="compareView.takeaway"/></div>
+                                    <div>
+                                        <t t-foreach="compareView.rows" t-as="tr" t-key="tr.label">
+                                            <div class="tor-row">
+                                                <div t-attf-class="tor-val left {{tr.win === 'a' ? 'win' : ''}}"><t t-esc="tr.aText"/></div>
+                                                <div class="tor-track-l"><div class="tor-bar" t-attf-style="width:{{tr.aPct}}%; background:#0D9488;"/></div>
+                                                <div class="tor-mid"><t t-esc="tr.label"/></div>
+                                                <div class="tor-track-r"><div class="tor-bar" t-attf-style="width:{{tr.bPct}}%; background:#7C3AED;"/></div>
+                                                <div t-attf-class="tor-val right {{tr.win === 'b' ? 'win' : ''}}"><t t-esc="tr.bText"/></div>
+                                            </div>
+                                        </t>
+                                    </div>
+                                </div>
+
+                                <!-- COMPACT WHAT-IF SIMULATOR -->
+                                <div class="whatif-panel">
+                                    <div>
+                                        <div class="wi-title">Mô Phỏng Kịch Bản</div>
+                                        <div class="wi-sub-sm">Dự phóng tác động (chỉ xem trước)</div>
+                                    </div>
+                                    <div class="wi-slider-box">
+                                        <label>
+                                            <span>Cải thiện tỷ lệ thu hồi</span>
+                                            <strong style="color:var(--violet);">+<t t-esc="state.simRecAdd"/> điểm %</strong>
+                                        </label>
+                                        <input type="range" min="0" max="20" step="1" t-att-value="state.simRecAdd" t-on-input="onSimRecInput"/>
+                                    </div>
+                                    <div class="wi-slider-box">
+                                        <label>
+                                            <span>Giảm hoàn hủy &amp; sự cố</span>
+                                            <strong style="color:var(--teal-deep);">-<t t-esc="state.simLeakCut"/>%</strong>
+                                        </label>
+                                        <input type="range" min="0" max="50" step="5" t-att-value="state.simLeakCut" t-on-input="onSimLeakInput"/>
+                                    </div>
+                                    <div style="display:flex; gap:10px; align-items:center; justify-content:flex-end;">
+                                        <div class="wi-outcome">
+                                            <div class="wi-gain">+<t t-esc="matrixView.simGainShort"/></div>
+                                            <div class="wi-sub"><t t-esc="matrixView.simSubText"/></div>
+                                        </div>
+                                        <button t-if="state.simRecAdd > 0 or state.simLeakCut > 0" class="k-btn" type="button" t-on-click="resetSim">
+                                            Đặt lại
+                                        </button>
+                                    </div>
+                                </div>
+                            </t>
+                        </div>
+                    </section>
+
+                    <!-- ================= TẦNG 3: TÀI SẢN KHÁCH HÀNG & DÒNG CHẢY 60FPS ================= -->
+                    <section t-attf-class="lens-section reveal r3 {{showCustomersSection ? '' : 'hidden'}}" id="secCustomers">
+                        <div class="split-66">
+
+                            <!-- TÀI SẢN KHÁCH HÀNG -->
+                            <div class="bod-card">
+                                <div class="card-head">
+                                    <h2 class="card-title">Tài Sản Khách Hàng</h2>
+                                    <span class="tm-crumb-pill"><t t-esc="customersView.newCustCount"/> khách mới</span>
+                                </div>
+
+                                <t t-if="!customersView.tiers.length">
+                                    <div class="bod-empty-box">Chưa có dữ liệu phân hạng trong kỳ này.</div>
+                                </t>
+                                <t t-else="">
+                                    <div class="tier-list">
+                                        <t t-foreach="customersView.tiers" t-as="ti" t-key="ti.key">
+                                            <div class="tier-row">
+                                                <div class="tier-name">
+                                                    <i class="dot-i" t-attf-style="background:{{ti.color}};"/>
+                                                    <span><t t-esc="ti.label"/></span>
+                                                </div>
+                                                <div class="tier-track">
+                                                    <div class="tier-fill" t-attf-style="width:{{ti.barPct}}%; background:{{ti.color}};"/>
+                                                </div>
+                                                <div class="tier-nums">
+                                                    <strong><t t-esc="ti.revShort"/></strong>
+                                                    <div><t t-esc="ti.subText"/></div>
+                                                </div>
+                                            </div>
+                                        </t>
+                                    </div>
+                                </t>
+
+                                <div class="hero-mini-row">
+                                    <div class="hm-box">
+                                        <div class="hm-lbl">Tỷ lệ quay lại</div>
+                                        <div class="hm-val"><t t-esc="customersView.repeatPct"/>%</div>
+                                        <div class="hm-sub">Ghi nhận SĐT <strong><t t-esc="customersView.capturePct"/>%</strong></div>
+                                    </div>
+                                    <div class="hm-box">
+                                        <div class="hm-lbl">Rủi ro rời bỏ (30N)</div>
+                                        <div class="hm-val" style="color:var(--warn-tx);"><t t-esc="customersView.riskRevShort"/></div>
+                                        <div class="hm-sub"><strong><t t-esc="customersView.riskPartners"/></strong> khách</div>
+                                    </div>
+                                    <div class="hm-box">
+                                        <div class="hm-lbl">Hiệu quả CSKH</div>
+                                        <div class="hm-val" style="color:var(--teal-deep);"><t t-esc="customersView.careConvPct"/>%</div>
+                                        <div class="hm-sub"><strong><t t-esc="customersView.careRevShort"/></strong></div>
+                                    </div>
+                                </div>
+
+                                <div class="care-chips">
+                                    <t t-foreach="customersView.careChips" t-as="cc" t-key="cc.key">
+                                        <span class="care-chip">
+                                            <span><t t-esc="cc.label"/></span>
+                                            <strong><t t-esc="cc.rate"/>%</strong>
+                                            <span>(<t t-esc="cc.returned"/>/<t t-esc="cc.cared"/>)</span>
+                                        </span>
+                                    </t>
+                                </div>
+                            </div>
+
+                            <!-- DÒNG CHẢY DOANH THU 60FPS -->
+                            <div class="bod-card" id="secFlowCard">
+                                <div class="card-head">
+                                    <h2 class="card-title">
+                                        <t t-if="state.flowXray">Phân Tích Nguồn Thất Thoát</t>
+                                        <t t-else="">Dòng Chảy Doanh Thu</t>
+                                    </h2>
+                                    <div class="flow-tools">
+                                        <button type="button"
+                                                t-attf-class="xray-btn {{state.flowXray ? 'active' : ''}}"
+                                                t-on-click="toggleXray">
+                                            <t t-if="state.flowXray">← Toàn dòng chảy</t>
+                                            <t t-else="">Phân tích thất thoát</t>
+                                        </button>
+                                        <div class="seg-grp" role="group" aria-label="Khung đo quay lại">
+                                            <button type="button"
+                                                    t-attf-class="seg-btn {{state.recoveryWindow === 30 ? 'active' : ''}}"
+                                                    t-on-click="() => this.setRecoveryWindow(30)">30N</button>
+                                            <button type="button"
+                                                    t-attf-class="seg-btn {{state.recoveryWindow === 60 ? 'active' : ''}}"
+                                                    t-on-click="() => this.setRecoveryWindow(60)">60N</button>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="flow-stage" t-ref="flowStage">
+                                    <canvas t-ref="flowCanvas" aria-hidden="true"/>
+
+                                    <!-- Normal 3-col Flow -->
+                                    <t t-if="!state.flowXray">
+                                        <div class="flow-col">
+                                            <div class="flow-col-lbl">Nguồn doanh thu</div>
+                                            <div class="flow-node" data-flow-node="mem" t-ref="fnMem"
+                                                 t-on-mouseenter="(ev) => this.onFlowNodeEnter('mem', ev)"
+                                                 t-on-mousemove="moveTooltip"
+                                                 t-on-mouseleave="onFlowNodeLeave">
+                                                <div class="fn-lbl"><i class="dot-i" style="background:#0D9488;"/>Hội viên</div>
+                                                <div class="fn-val"><t t-esc="flowView.memShort"/></div>
+                                                <div class="fn-sub"><t t-esc="heroView.memShare"/>% doanh thu thuần</div>
+                                            </div>
+                                            <div class="flow-node" data-flow-node="walk" t-ref="fnWalk"
+                                                 t-on-mouseenter="(ev) => this.onFlowNodeEnter('walk', ev)"
+                                                 t-on-mousemove="moveTooltip"
+                                                 t-on-mouseleave="onFlowNodeLeave">
+                                                <div class="fn-lbl"><i class="dot-i" style="background:#64748B;"/>Vãng lai</div>
+                                                <div class="fn-val"><t t-esc="flowView.walkShort"/></div>
+                                                <div class="fn-sub"><t t-esc="heroView.walkShare"/>% doanh thu thuần</div>
+                                            </div>
+                                            <div class="flow-node" data-flow-node="corp" t-ref="fnCorp"
+                                                 t-on-mouseenter="(ev) => this.onFlowNodeEnter('corp', ev)"
+                                                 t-on-mousemove="moveTooltip"
+                                                 t-on-mouseleave="onFlowNodeLeave">
+                                                <div class="fn-lbl"><i class="dot-i" style="background:#2563EB;"/>Khách B2B</div>
+                                                <div class="fn-val"><t t-esc="flowView.b2bShort"/></div>
+                                                <div class="fn-sub"><t t-esc="heroView.b2bShare"/>% doanh thu thuần</div>
+                                            </div>
+                                        </div>
+
+                                        <div class="flow-col" style="gap:18px;">
+                                            <div class="flow-col-lbl">Thực thu &amp; Thất thoát</div>
+                                            <div class="flow-node fn-hub" data-flow-node="hub" t-ref="fnHub"
+                                                 t-on-mouseenter="(ev) => this.onFlowNodeEnter('hub', ev)"
+                                                 t-on-mousemove="moveTooltip"
+                                                 t-on-mouseleave="onFlowNodeLeave">
+                                                <div class="fn-lbl">Doanh thu thuần</div>
+                                                <div class="fn-val"><t t-esc="flowView.hubShort"/></div>
+                                                <div class="fn-sub"><t t-esc="heroView.validOrderCount"/> đơn hợp lệ</div>
+                                            </div>
+                                            <div t-attf-class="flow-node fn-leak {{flowView.isCongested ? 'congested' : ''}}"
+                                                 data-flow-node="leak"
+                                                 t-ref="fnLeak"
+                                                 t-on-mouseenter="(ev) => this.onFlowNodeEnter('leak', ev)"
+                                                 t-on-mousemove="moveTooltip"
+                                                 t-on-mouseleave="onFlowNodeLeave"
+                                                 t-on-click="toggleXray"
+                                                 title="Bấm để phân tích nhóm nguyên nhân thất thoát">
+                                                <span class="fn-corner-arr">↗</span>
+                                                <div class="fn-lbl"><i class="dot-i" style="background:#EA580C;"/>Thất thoát &amp; Sự cố</div>
+                                                <div class="fn-val"><t t-esc="flowView.leakShort"/></div>
+                                                <div class="fn-sub"><t t-esc="flowView.leakSub"/></div>
+                                            </div>
+                                        </div>
+
+                                        <div class="flow-col">
+                                            <div class="flow-col-lbl">Kết quả ròng</div>
+                                            <div class="flow-node fn-net" data-flow-node="net" t-ref="fnNet"
+                                                 t-on-mouseenter="(ev) => this.onFlowNodeEnter('net', ev)"
+                                                 t-on-mousemove="moveTooltip"
+                                                 t-on-mouseleave="onFlowNodeLeave">
+                                                <div class="fn-lbl"><i class="dot-i" style="background:#0F766E;"/>Doanh thu ổn định</div>
+                                                <div class="fn-val"><t t-esc="flowView.stableShort"/></div>
+                                                <div class="fn-sub">Không phát sinh sự cố</div>
+                                            </div>
+                                            <div class="flow-node fn-saved" data-flow-node="saved" t-ref="fnSaved"
+                                                 t-on-mouseenter="(ev) => this.onFlowNodeEnter('saved', ev)"
+                                                 t-on-mousemove="moveTooltip"
+                                                 t-on-mouseleave="onFlowNodeLeave">
+                                                <div class="fn-lbl"><i class="dot-i" style="background:#10B981;"/>Doanh thu thu hồi (<t t-esc="state.recoveryWindow"/>N)</div>
+                                                <div class="fn-val"><t t-esc="flowView.savedShort"/></div>
+                                                <div class="fn-sub"><t t-esc="flowView.savedSub"/></div>
+                                            </div>
+                                            <div class="flow-node fn-lost" data-flow-node="lost" t-ref="fnLost"
+                                                 t-on-mouseenter="(ev) => this.onFlowNodeEnter('lost', ev)"
+                                                 t-on-mousemove="moveTooltip"
+                                                 t-on-mouseleave="onFlowNodeLeave">
+                                                <div class="fn-lbl"><i class="dot-i" style="background:#DC2626;"/>Thất thoát ròng</div>
+                                                <div class="fn-val"><t t-esc="flowView.lostShort"/></div>
+                                                <div class="fn-sub">Ước tính sau thu hồi</div>
+                                            </div>
+                                        </div>
+                                    </t>
+
+                                    <!-- X-Ray 3-col Flow -->
+                                    <t t-else="">
+                                        <div class="flow-col">
+                                            <div class="flow-col-lbl">Top nhóm nguyên nhân</div>
+                                            <t t-if="!flowView.topCauses.length">
+                                                <div class="bod-empty-box" style="margin-top:0;">Chưa có sự cố trong kỳ.</div>
+                                            </t>
+                                            <t t-foreach="flowView.topCauses" t-as="tc" t-key="tc.id">
+                                                <div t-attf-class="flow-node {{tc.cls}}"
+                                                     t-att-data-xr="tc_index"
+                                                     t-att-data-flow-node="'xr_' + tc_index"
+                                                     t-on-mouseenter="(ev) => this.onFlowNodeEnter('xr_' + tc_index, ev, tc)"
+                                                     t-on-mousemove="moveTooltip"
+                                                     t-on-mouseleave="onFlowNodeLeave">
+                                                    <div class="fn-lbl"><i class="dot-i" t-attf-style="background:{{tc.dot}};"/><t t-esc="tc.name"/></div>
+                                                    <div class="fn-val"><t t-esc="tc.valShort"/></div>
+                                                    <div class="fn-sub"><t t-esc="tc.sub"/></div>
+                                                </div>
+                                            </t>
+                                        </div>
+
+                                        <div class="flow-col">
+                                            <div class="flow-col-lbl">Xử lý &amp; Thu hồi</div>
+                                            <div t-attf-class="flow-node fn-rescue-hub {{flowView.isCongested ? 'congested' : ''}}"
+                                                 data-flow-node="xr_hub"
+                                                 t-ref="xrHub"
+                                                 t-on-mouseenter="(ev) => this.onFlowNodeEnter('xr_hub', ev)"
+                                                 t-on-mousemove="moveTooltip"
+                                                 t-on-mouseleave="onFlowNodeLeave">
+                                                <div class="fn-lbl">Tỷ lệ thu hồi</div>
+                                                <div class="fn-val"><t t-esc="heroView.recRateText"/>%</div>
+                                                <div class="fn-sub">MTTR: <t t-esc="heroView.mttrText"/>h</div>
+                                            </div>
+                                        </div>
+
+                                        <div class="flow-col" style="gap:14px;">
+                                            <div class="flow-col-lbl">Kết quả ròng</div>
+                                            <div class="flow-node fn-saved" data-flow-node="xr_saved" t-ref="xrSaved"
+                                                 t-on-mouseenter="(ev) => this.onFlowNodeEnter('xr_saved', ev)"
+                                                 t-on-mousemove="moveTooltip"
+                                                 t-on-mouseleave="onFlowNodeLeave">
+                                                <div class="fn-lbl"><i class="dot-i" style="background:#10B981;"/>Doanh thu thu hồi (<t t-esc="state.recoveryWindow"/>N)</div>
+                                                <div class="fn-val"><t t-esc="flowView.savedShort"/></div>
+                                                <div class="fn-sub"><t t-esc="flowView.savedSub"/></div>
+                                            </div>
+                                            <div class="flow-node fn-lost" data-flow-node="xr_lost" t-ref="xrLost"
+                                                 t-on-mouseenter="(ev) => this.onFlowNodeEnter('xr_lost', ev)"
+                                                 t-on-mousemove="moveTooltip"
+                                                 t-on-mouseleave="onFlowNodeLeave">
+                                                <div class="fn-lbl"><i class="dot-i" style="background:#DC2626;"/>Thất thoát ròng</div>
+                                                <div class="fn-val"><t t-esc="flowView.lostShort"/></div>
+                                                <div class="fn-sub">Ước tính sau thu hồi</div>
+                                            </div>
+                                        </div>
+                                    </t>
+                                </div>
+
+                                <div class="flow-roi-bar">
+                                    <span><t t-esc="flowView.roiText"/></span>
+                                    <span class="roi-speed-pill">Tốc độ xử lý: <t t-esc="heroView.mttrText"/>h</span>
+                                </div>
+
+                                <div class="sent-wrap">
+                                    <div class="sent-head">
+                                        <span>Phân bổ tâm lý khách hàng</span>
+                                        <button class="k-btn" style="padding:3px 9px; font-size:11px;" type="button" t-on-click="() => this.openDrawer('sentiment')">
+                                            Chi tiết ↗
+                                        </button>
+                                    </div>
+                                    <div class="zone-bar">
+                                        <t t-foreach="flowView.zones" t-as="zn" t-key="zn.key">
+                                            <div class="zone-seg" t-attf-style="width:{{zn.pct}}%; background:{{zn.color}};"/>
+                                        </t>
+                                    </div>
+                                    <div class="bar-legend">
+                                        <t t-foreach="flowView.zones" t-as="zn" t-key="'l_' + zn.key">
+                                            <span><i class="dot-i" t-attf-style="background:{{zn.color}};"/><t t-esc="zn.label"/> <strong><t t-esc="zn.count"/></strong></span>
+                                        </t>
+                                    </div>
+                                </div>
+                            </div>
+
+                        </div>
+                    </section>
+
+                    <!-- ================= TẦNG 4: LIQUID PRESSURE TREEMAP & HIỆU QUẢ KÊNH ================= -->
+                    <section class="lens-section reveal r4" id="secInsights">
+                        <div class="split-66">
+
+                            <!-- LIQUID PRESSURE TREEMAP (SPATIAL ZOOM) -->
+                            <div class="bod-card" id="secCauses">
+                                <div class="card-head">
+                                    <h2 class="card-title">
+                                        <t t-if="state.drillCauseId !== null and drillCauseItem">
+                                            <t t-esc="drillCauseItem.ticket_type_name"/>
+                                        </t>
+                                        <t t-else="">Nguyên Nhân Thất Thoát</t>
+                                    </h2>
+                                    <div class="tm-head-right">
+                                        <button t-if="state.drillCauseId !== null" class="tm-back-btn" type="button" t-on-click="exitTreemapDrill">
+                                            ← Toàn bộ
+                                        </button>
+                                        <div class="seg-grp" role="group" aria-label="Chế độ xem nguyên nhân">
+                                            <button type="button"
+                                                    t-attf-class="seg-btn {{state.causeMode === 'rev' ? 'active' : ''}}"
+                                                    t-on-click="() => this.setCauseMode('rev')">Theo doanh thu</button>
+                                            <button type="button"
+                                                    t-attf-class="seg-btn {{state.causeMode === 'cnt' ? 'active' : ''}}"
+                                                    t-on-click="() => this.setCauseMode('cnt')">Theo số ca</button>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="tm-stage" t-ref="tmStage">
+                                    <t t-if="!paretoItems.length">
+                                        <div class="bod-empty-box" style="margin:12px;">Chưa có dữ liệu sự cố trong kỳ này.</div>
+                                    </t>
+                                    <t t-else="">
+                                        <!-- Cause Layer -->
+                                        <div t-attf-class="tm-layer {{state.drillCauseId !== null ? 'is-zoomed-in' : ''}}"
+                                             t-ref="tmMainLayer"
+                                             t-attf-style="transform-origin:{{state.drillOrigin}};">
+                                            <t t-foreach="treemapCauseTiles" t-as="tile" t-key="tile.id">
+                                                <div t-attf-class="tm-tile {{tile.isHero ? 'is-hero' : ''}} {{tile.isCompact ? 'compact' : ''}} {{tile.isTiny ? 'tiny' : ''}}"
+                                                     t-att-data-tm-id="tile.id"
+                                                     t-attf-style="left:{{tile.left}}px; top:{{tile.top}}px; width:{{tile.width}}px; height:{{tile.height}}px; background:{{tile.baseBg}};"
+                                                     t-on-mouseenter="(ev) => this.onTreemapHover(tile, ev)"
+                                                     t-on-mousemove="moveTooltip"
+                                                     t-on-mouseleave="hideTooltip"
+                                                     t-on-click="() => this.enterTreemapDrill(tile)">
+                                                    <t t-if="tile.hasSplit">
+                                                        <div class="tm-fill-loss with-seam"
+                                                             t-attf-style="width:{{tile.lossPct}}%; background:{{tile.lossBg}};"/>
+                                                        <div class="tm-fill-save"
+                                                             t-attf-style="width:{{tile.savePct}}%;"/>
+                                                    </t>
+                                                    <div class="tm-scrim"/>
+                                                    <div class="tm-top">
+                                                        <div class="tm-name"><t t-esc="tile.label"/></div>
+                                                        <span t-if="tile.canDrill" class="tm-afford">↗</span>
+                                                    </div>
+                                                    <div class="tm-bot">
+                                                        <div class="tm-val"><t t-esc="tile.valueText"/></div>
+                                                        <div t-if="tile.showSelfLabel and tile.hasSplit" class="tm-self-label">
+                                                            <span class="sl-tag">Thất thoát <t t-esc="tile.lossPct"/>%</span>
+                                                            <span class="sl-tag">Thu hồi <t t-esc="tile.savePct"/>%</span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </t>
+                                        </div>
+
+                                        <!-- Branch Drill Layer -->
+                                        <div t-attf-class="tm-layer {{state.drillCauseId === null ? 'is-hidden-drill' : ''}}"
+                                             t-ref="tmDrillLayer"
+                                             t-attf-style="transform-origin:{{state.drillOrigin}};">
+                                            <t t-foreach="treemapDrillTiles" t-as="tile" t-key="tile.id">
+                                                <div t-attf-class="tm-tile is-drill {{tile.isCompact ? 'compact' : ''}} {{tile.isTiny ? 'tiny' : ''}} {{state.selectedBranchId === tile.branchId ? 'is-selected-store' : ''}}"
+                                                     t-att-data-tm-id="tile.id"
+                                                     t-attf-style="left:{{tile.left}}px; top:{{tile.top}}px; width:{{tile.width}}px; height:{{tile.height}}px; background:{{tile.baseBg}};"
+                                                     t-on-mouseenter="(ev) => this.onTreemapHover(tile, ev)"
+                                                     t-on-mousemove="moveTooltip"
+                                                     t-on-mouseleave="hideTooltip">
+                                                    <t t-if="tile.hasSplit">
+                                                        <div class="tm-fill-loss with-seam"
+                                                             t-attf-style="width:{{tile.lossPct}}%; background:{{tile.lossBg}};"/>
+                                                        <div class="tm-fill-save"
+                                                             t-attf-style="width:{{tile.savePct}}%;"/>
+                                                    </t>
+                                                    <div class="tm-scrim"/>
+                                                    <div class="tm-top">
+                                                        <div class="tm-name"><t t-esc="tile.label"/></div>
+                                                    </div>
+                                                    <div class="tm-bot">
+                                                        <div class="tm-val"><t t-esc="tile.valueText"/></div>
+                                                        <div t-if="tile.showSelfLabel and tile.hasSplit" class="tm-self-label">
+                                                            <span class="sl-tag">Thất thoát <t t-esc="tile.lossPct"/>%</span>
+                                                            <span class="sl-tag">Thu hồi <t t-esc="tile.savePct"/>%</span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </t>
+                                        </div>
+                                    </t>
+                                </div>
+                            </div>
+
+                            <!-- HIỆU QUẢ KÊNH -->
+                            <div class="bod-card" id="secChannels">
+                                <div class="card-head">
+                                    <h2 class="card-title">Hiệu Quả Kênh</h2>
+                                    <div class="ch-tabs">
+                                        <button type="button"
+                                                t-attf-class="ch-btn {{state.channelTab === 'acq' ? 'active' : ''}}"
+                                                t-on-click="() => this.setChannelTab('acq')">Thu hút</button>
+                                        <button type="button"
+                                                t-attf-class="ch-btn {{state.channelTab === 'srv' ? 'active' : ''}}"
+                                                t-on-click="() => this.setChannelTab('srv')">Khảo sát</button>
+                                    </div>
+                                </div>
+
+                                <div class="ch-list">
+                                    <t t-if="!channelsView.length">
+                                        <div class="bod-empty-box">Chưa có dữ liệu kênh trong kỳ này.</div>
+                                    </t>
+                                    <t t-foreach="channelsView" t-as="ch" t-key="ch.key">
+                                        <div class="ch-item">
+                                            <div class="ch-top">
+                                                <span><t t-esc="ch.label"/></span>
+                                                <span t-attf-style="color:{{ch.color}};"><t t-esc="ch.primaryText"/></span>
+                                            </div>
+                                            <div class="ch-track">
+                                                <div class="ch-fill" t-attf-style="width:{{ch.barPct}}%; background:{{ch.color}};"/>
+                                            </div>
+                                            <div class="ch-meta"><t t-esc="ch.metaText"/></div>
+                                        </div>
+                                    </t>
+                                </div>
+                            </div>
+
+                        </div>
+                    </section>
+
+                </main>
+            </t>
+
+            <!-- ================= FLOATING TOOLTIP (Direct GPU transform & textContent, 0 OWL re-render on hover/move) ================= -->
+            <div class="bod-tooltip" t-ref="tooltip">
+                <div class="bod-tip-title" style="font-weight:700; margin-bottom:2px;" t-ref="tooltipTitle"/>
+                <div class="bod-tip-body" t-ref="tooltipBody"/>
+            </div>
+
+            <!-- ================= SLIDE-OVER DRAWER ================= -->
+            <div t-attf-class="bod-drawer-backdrop {{state.drawer ? 'open' : ''}}" t-on-click="closeDrawer"/>
+            <aside t-attf-class="bod-drawer {{state.drawer ? 'open' : ''}}" aria-hidden="false">
+                <div class="drawer-head">
+                    <h3 class="card-title" style="font-size:15.5px;"><t t-esc="drawerView.title"/></h3>
+                    <button class="bod-close-btn" type="button" t-on-click="closeDrawer" aria-label="Đóng">×</button>
+                </div>
+                <div class="drawer-body" t-if="state.drawer">
+                    <div class="d-card" t-if="drawerView.summary"><t t-esc="drawerView.summary"/></div>
+                    <div class="d-card" t-if="drawerView.kv.length">
+                        <t t-foreach="drawerView.kv" t-as="kv" t-key="kv.k">
+                            <div class="d-kv">
+                                <span style="color:var(--ink-muted);"><t t-esc="kv.k"/></span>
+                                <strong style="color:var(--ink-strong);"><t t-esc="kv.v"/></strong>
+                            </div>
+                        </t>
+                    </div>
+                    <button t-if="drawerView.actionConfig" class="d-cta" type="button" t-on-click="executeDrawerAction">
+                        <t t-esc="drawerView.actionLabel"/>
+                    </button>
+                </div>
+            </aside>
+
+            <!-- ================= COMMAND PALETTE (Ctrl+K) ================= -->
+            <div t-attf-class="palette-backdrop {{state.paletteOpen ? 'open' : ''}}" t-on-click="onPaletteBackdropClick">
+                <div class="palette-box" role="dialog" aria-label="Tìm nhanh">
+                    <input class="pal-input"
+                           t-ref="palInput"
+                           type="text"
+                           placeholder="Tìm chỉ số, chi nhánh, hoặc chuyển góc nhìn..."
+                           t-att-value="state.paletteQuery"
+                           t-on-input="onPaletteInput"/>
+                    <div class="pal-list">
+                        <t t-if="!filteredPaletteCommands.length">
+                            <div class="bod-empty-box" style="margin:6px;">Không tìm thấy mục phù hợp.</div>
+                        </t>
+                        <t t-foreach="filteredPaletteCommands" t-as="cmd" t-key="cmd.id">
+                            <button class="pal-item" type="button" t-on-click="() => this.runPaletteCommand(cmd)">
+                                <span><t t-esc="cmd.label"/></span>
+                                <span class="pal-cat"><t t-esc="cmd.cat"/></span>
+                            </button>
+                        </t>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </t>
+</templates>

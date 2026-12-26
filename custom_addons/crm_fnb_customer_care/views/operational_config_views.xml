@@ -1,0 +1,198 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ========================================================== -->
+    <!-- FORM VIEW: THIẾT LẬP VẬN HÀNH F&B CRM CHO OM & ADMIN       -->
+    <!-- ========================================================== -->
+    <record id="view_crm_fnb_operational_config_form" model="ir.ui.view">
+        <field name="name">crm.fnb.operational.config.form</field>
+        <field name="model">crm.fnb.operational.config</field>
+        <field name="arch" type="xml">
+            <form string="Thiết Lập Vận Hành" create="false" delete="false">
+                <header>
+                    <button name="action_save_config"
+                            string="Lưu Thiết Lập Vận Hành"
+                            type="object"
+                            class="btn-primary"
+                            icon="fa-check-circle"/>
+                </header>
+                <sheet>
+                    <field name="name" invisible="1"/>
+                    <div class="oe_title mb-3">
+                        <span class="text-muted fw-bold">BẢNG ĐIỀU KHIỂN QUẢN LÝ VẬN HÀNH (OM)</span>
+                        <h1 class="text-primary mt-1">Thiết Lập Vận Hành Chuỗi F&amp;B</h1>
+                    </div>
+
+                    <div class="alert alert-info d-flex align-items-center mb-4" role="alert">
+                        <i class="fa fa-shield fa-2x me-3 text-info"/>
+                        <div>
+                            <b>Quyền Quản Lý Vận Hành Độc Lập:</b> Bảng điều khiển này dành riêng cho Quản Lý Vận Hành (OM) và Admin. Mọi thay đổi sẽ được lưu trữ vĩnh viễn và có hiệu lực tức thì trên toàn hệ thống mà không cần can thiệp vào Cài Đặt Hệ Thống chung của Odoo.
+                        </div>
+                    </div>
+
+                    <notebook>
+                        <!-- TAB 1: KHUNG GIỜ ĐÓNG BĂNG BAN ĐÊM -->
+                        <page string="Đóng Băng Ban Đêm (Night Freeze)" name="tab_night_freeze">
+                            <div class="alert alert-secondary bg-body-tertiary text-body border mb-3">
+                                <i class="fa fa-moon-o me-2 text-primary"/>
+                                <b>Chính sách bảo vệ khách hàng F&amp;B:</b> Tự động tạm dừng đồng hồ đếm ngược SLA đối với các cuộc gọi cứu vãn khách hàng vào ban đêm để nhân viên không làm phiền khách.
+                            </div>
+                            <group>
+                                <group string="Trạng Thái Tính Năng">
+                                    <field name="courtesy_freeze_enabled" widget="boolean_toggle"/>
+                                </group>
+                                <group string="Khung Giờ Đóng Băng SLA" invisible="not courtesy_freeze_enabled">
+                                    <field name="courtesy_freeze_start" widget="float_time"/>
+                                    <field name="courtesy_freeze_end" widget="float_time"/>
+                                </group>
+                            </group>
+                            <div class="text-body-secondary small ps-2" invisible="not courtesy_freeze_enabled">
+                                <i class="fa fa-info-circle me-1"/>
+                                Ví dụ: Bắt đầu <b>21:00</b> tối và kết thúc <b>08:30</b> sáng hôm sau. Mọi khiếu nại phát sinh sau 21:00 sẽ được gia hạn hạn chót SLA đến sáng hôm sau.
+                            </div>
+                        </page>
+
+                        <!-- TAB 2: QUẢN LÝ QR TĨNH CHI NHÁNH -->
+                        <page string="Mã QR Tĩnh Chi Nhánh" name="tab_qr_static">
+                            <div class="alert alert-secondary bg-body-tertiary text-body border mb-3">
+                                <i class="fa fa-qrcode me-2 text-primary"/>
+                                <b>Chính sách xoay vòng QR chống spam:</b> Đảm bảo mã QR tại bàn/quầy của chi nhánh được làm mới định kỳ và có thời gian chuyển tiếp để kịp in ấn thay thế.
+                            </div>
+                            <group>
+                                <group string="Chu Kỳ Xoay Vòng Mã">
+                                    <field name="qr_static_default_rotation_days"/>
+                                </group>
+                                <group string="Thời Gian Chuyển Tiếp Mã QR Cũ">
+                                    <field name="qr_grace_period_hours"/>
+                                </group>
+                            </group>
+                            <group string="Thu Phễu Hội Viên Từ Khảo Sát QR">
+                                <field name="auto_create_customer_from_survey" widget="boolean_toggle"/>
+                            </group>
+                            <div class="text-body-secondary small ps-2">
+                                <i class="fa fa-info-circle me-1"/>
+                                Tự động nhận diện và khởi tạo hồ sơ Hội viên (res.partner) khi khách hàng gửi khảo sát có Số điện thoại hoặc Email hợp lệ.
+                            </div>
+                            <div class="text-body-secondary small ps-2">
+                                <i class="fa fa-info-circle me-1"/>
+                                Khi xoay vòng mã QR theo chu kỳ, mã cũ vẫn được hệ thống chấp nhận trong thời gian chuyển tiếp (cấu hình theo số giờ ở trên) để khách hàng quét mã cũ không bị lỗi trong khi Quản lý Chi nhánh (BM) cập nhật Standee QR mới.
+                            </div>
+                        </page>
+
+                        <!-- TAB 3: MỐC NHẮC LỊCH NĂM ĐẦU (L18 DYNAMIC RULE ENGINE) -->
+                        <page string="Mốc Nhắc Lịch Năm Đầu" name="tab_milestone_care">
+                            <div class="alert alert-secondary bg-body-tertiary text-body border mb-3">
+                                <i class="fa fa-calendar-check-o me-2 text-primary"/>
+                                <b>Hành trình khách hàng năm đầu:</b> Tự động tạo nhắc việc trên Lịch chăm sóc F&amp;B để CSKH chủ động chăm sóc tri ân khách hàng mới. Bạn có thể tự do thêm, sửa, xóa các mốc kỷ niệm ngày hoặc tháng bên dưới.
+                            </div>
+
+                            <group string="Cấu Hình Gửi Email Tri Ân Tự Động">
+                                <group>
+                                    <field name="milestone_auto_email" widget="boolean_toggle"/>
+                                </group>
+                                <group>
+                                    <field name="milestone_template_id" invisible="not milestone_auto_email" options="{'no_create': True}"/>
+                                </group>
+                            </group>
+
+                            <div class="d-flex align-items-center justify-content-between mb-2">
+                                <div>
+                                    <label for="milestone_rule_ids" class="fw-bold fs-6 text-primary"/>
+                                    <span class="text-body-secondary small ms-2">(Chuẩn F&amp;B khuyến nghị: 30 ngày / 90 ngày / 180 ngày / 365 ngày)</span>
+                                </div>
+                            </div>
+
+                            <field name="milestone_rule_ids">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="name" placeholder="VD: Kỷ niệm 1 tháng"/>
+                                    <field name="interval_number"/>
+                                    <field name="interval_unit"/>
+                                    <field name="effective_days" readonly="1"/>
+                                    <field name="template_id" options="{'no_create': True}" placeholder="Dùng mẫu chung nếu trống"/>
+                                    <field name="note" placeholder="Kịch bản/Quà tặng..."/>
+                                    <field name="active" widget="boolean_toggle"/>
+                                </list>
+                            </field>
+
+                            <div class="text-body-secondary small mt-2">
+                                <i class="fa fa-info-circle me-1"/>
+                                <b>Mốc ngày tóm tắt hệ thống:</b> <field name="first_year_milestone_days" class="fw-bold text-body-emphasis"/>
+                                <span class="ms-2">(Chuỗi ngày này được tự động cập nhật và đồng bộ vào hệ thống để Cronjob quét hàng đêm).</span>
+                            </div>
+                            <div class="text-body-secondary small">
+                                <i class="fa fa-shield me-1"/>
+                                <b>Cơ chế cửa sổ đối soát 3 ngày:</b> Hệ thống quét các khách hàng có ngày đồng hành thỏa mãn <code>mốc &lt;= số_ngày &lt; mốc + 3</code> để đảm bảo không bỏ sót khách nếu hệ thống bảo trì hoặc mốc rơi vào cuối tuần.
+                            </div>
+                        </page>
+
+                        <!-- TAB 4: CHĂM SÓC SINH NHẬT -->
+                        <page string="Chăm Sóc Sinh Nhật" name="tab_birthday_care">
+                            <div class="alert alert-secondary bg-body-tertiary text-body border mb-3">
+                                <i class="fa fa-birthday-cake me-2 text-primary"/>
+                                <b>Chính sách chăm sóc sinh nhật:</b> Chủ động nhắc việc trên Lịch chăm sóc F&amp;B trước ngày sinh nhật của khách.
+                            </div>
+                            <group>
+                                <group string="Lịch Nhắc Trước &amp; Tùy Chọn Email">
+                                    <field name="birthday_lead_days"/>
+                                    <field name="birthday_auto_email" widget="boolean_toggle"/>
+                                    <field name="birthday_template_id" invisible="not birthday_auto_email" options="{'no_create': True}"/>
+                                </group>
+                                <group string="Phân Tầng Hạng Áp Dụng (Hybrid Tiering)">
+                                    <field name="birthday_care_tier_ids" widget="many2many_tags" options="{'color_field': 'color'}"/>
+                                </group>
+                            </group>
+                            <div class="text-body-secondary small ps-2">
+                                <i class="fa fa-info-circle me-1"/>
+                                <b>Báo trước sinh nhật (Lead days):</b> Mặc định trước <b>3 ngày</b> để nhà hàng chuẩn bị bánh kem / quà tặng và CSKH liên hệ khách đặt bàn trước ngày sinh nhật.
+                            </div>
+                            <div class="text-body-secondary small ps-2">
+                                <i class="fa fa-lightbulb-o me-1"/>
+                                <b>Mẹo vận hành:</b> Mặc định khuyến nghị <b>TẮT</b> tự động gửi email để tránh gửi email suông gây phiền khách. Hãy để CSKH xem trên Calendar F&amp;B và gọi điện hoặc gửi lời chúc cá nhân hóa kèm ưu đãi cho khách VIP/Loyal.
+                            </div>
+                        </page>
+
+                        <!-- TAB 5: CẢNH BÁO TRƯỚC RỚT HẠNG -->
+                        <page string="Cảnh Báo Rớt Hạng Sớm" name="tab_downgrade_warning">
+                            <div class="alert alert-secondary bg-body-tertiary text-body border mb-3">
+                                <i class="fa fa-exclamation-triangle me-2 text-warning"/>
+                                <b>Chính sách giữ chân khách hàng (Retention):</b> Tự động cảnh báo trước khi khách chạm mốc bị hạ hạng thẻ để kịp thời kéo khách quay lại.
+                            </div>
+                            <group>
+                                <group string="Trạng Thái Cảnh Báo Sớm">
+                                    <field name="downgrade_warning_enabled" widget="boolean_toggle"/>
+                                    <field name="downgrade_warning_days" invisible="not downgrade_warning_enabled"/>
+                                </group>
+                                <group string="Mẫu Email Thông Báo Giữ Chân" invisible="not downgrade_warning_enabled">
+                                    <field name="downgrade_warning_template_id" options="{'no_create': True}"/>
+                                </group>
+                            </group>
+                            <div class="text-body-secondary small ps-2" invisible="not downgrade_warning_enabled">
+                                <i class="fa fa-info-circle me-1"/>
+                                Trước khi khách hàng bị giáng hạng (mặc định <b>30 ngày</b>), hệ thống sẽ gửi email thông báo nhắc nhở quyền lợi và đẩy lịch hẹn nhắc nhở CSKH chăm sóc giữ chân trên Lịch Chăm Sóc Định Kỳ.
+                            </div>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- ========================================================== -->
+    <!-- ACTION SERVER & ACT_WINDOW MỞ BẢNG ĐIỀU KHIỂN             -->
+    <!-- ========================================================== -->
+    <record id="action_crm_fnb_operational_config_act" model="ir.actions.act_window">
+        <field name="name">Thiết Lập Vận Hành</field>
+        <field name="res_model">crm.fnb.operational.config</field>
+        <field name="view_mode">form</field>
+        <field name="target">current</field>
+    </record>
+
+    <record id="action_crm_fnb_operational_config_server" model="ir.actions.server">
+        <field name="name">Thiết Lập Vận Hành</field>
+        <field name="model_id" ref="model_crm_fnb_operational_config"/>
+        <field name="state">code</field>
+        <field name="code">
+action = model.get_operational_config_action()
+        </field>
+    </record>
+</odoo>

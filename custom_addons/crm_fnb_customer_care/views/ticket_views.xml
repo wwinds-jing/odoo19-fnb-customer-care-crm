@@ -1,0 +1,501 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- 1. SEARCH VIEW -->
+    <record id="view_crm_fnb_ticket_search" model="ir.ui.view">
+        <field name="name">crm.fnb.ticket.search</field>
+        <field name="model">crm.fnb.ticket</field>
+        <field name="arch" type="xml">
+            <search string="Tìm kiếm Ticket">
+                <field name="name" string="Mã / Tiêu đề" filter_domain="['|', '|', ('code', 'ilike', self), ('name', 'ilike', self), ('description', 'ilike', self)]"/>
+                <field name="code" string="Mã Vé"/>
+                <field name="partner_id" string="Khách hàng thành viên"/>
+                <field name="partner_name" string="Tên khách vãng lai"/>
+                <field name="phone" string="Số điện thoại"/>
+                <field name="email" string="Email"/>
+                <field name="pos_reference" string="Mã bill POS"/>
+                <field name="user_id" string="Người phụ trách / Xử lý"/>
+                <field name="cskh_id" string="Người giám sát (CSKH)"/>
+                <field name="branch_id" string="Chi nhánh"/>
+                <separator/>
+                <filter string="Ticket của tôi" name="my_ticket" domain="['|', '|', ('user_id', '=', uid), ('cskh_id', '=', uid), ('create_uid', '=', uid)]"/>
+                <filter string="Tôi xử lý" name="my_assigned" domain="[('user_id', '=', uid)]"/>
+                <filter string="Tôi giám sát" name="my_supervised" domain="[('cskh_id', '=', uid)]"/>
+                <filter string="Do tôi tạo" name="my_created" domain="[('create_uid', '=', uid)]"/>
+                <separator/>
+                <filter string="Hội viên F&amp;B" name="fnb_member_tickets" domain="[('is_walk_in_customer', '=', False)]"/>
+                <filter string="Khách vãng lai" name="walk_in_tickets" domain="[('is_walk_in_customer', '=', True)]"/>
+                <separator/>
+                <filter string="Chưa phân công" name="unassigned" domain="[('user_id', '=', False)]"/>
+                <separator/>
+                <filter string="Chờ gọi cứu vãn (Pending)" name="filter_callback_pending" domain="[('callback_status', '=', 'pending')]"/>
+                <filter string="Cứu vãn thành công" name="filter_callback_recovered" domain="[('callback_status', '=', 'recovered')]"/>
+                <filter string="Chăm sóc ngầm VIP" name="filter_vip_silent_care" domain="[('is_vip_silent_care', '=', True)]"/>
+                <separator/>
+                <filter string="Đúng hạn SLA" name="filter_sla_on_time" domain="[('sla_status', '=', 'on_time')]"/>
+                <filter string="Quá hạn SLA" name="filter_sla_late" domain="[('sla_status', '=', 'late')]"/>
+                <separator/>
+                <filter string="Đã lưu trữ (Archived)" name="inactive" domain="[('active', '=', False)]"/>
+                <group>
+                    <filter string="Người xử lý" name="group_by_user" context="{'group_by':'user_id'}"/>
+                    <filter string="CSKH giám sát" name="group_by_cskh" context="{'group_by':'cskh_id'}"/>
+                    <filter string="Khách hàng" name="group_by_partner" context="{'group_by':'partner_id'}"/>
+                    <filter string="Loại khách (Hội viên / Vãng lai)" name="group_by_walk_in" context="{'group_by':'is_walk_in_customer'}"/>
+                    <filter string="Giai đoạn (Stage)" name="group_by_stage" context="{'group_by':'stage_id'}"/>
+                    <filter string="Chi nhánh" name="group_by_branch" context="{'group_by':'branch_id'}"/>
+                    <filter string="Loại vé" name="group_by_ticket_type" context="{'group_by':'ticket_type_id'}"/>
+                    <filter string="Trạng thái SLA" name="group_by_sla_status" context="{'group_by':'sla_status'}"/>
+                    <filter string="Trạng thái cứu vãn" name="group_by_callback_status" context="{'group_by':'callback_status'}"/>
+                    <filter string="Độ ưu tiên" name="group_by_priority" context="{'group_by':'priority'}"/>
+                    <filter string="Theo Nguồn" name="group_by_source" context="{'group_by':'source'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- 2. KANBAN VIEW -->
+    <record id="view_crm_fnb_ticket_kanban" model="ir.ui.view">
+        <field name="name">crm.fnb.ticket.kanban</field>
+        <field name="model">crm.fnb.ticket</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="stage_id" default_order="create_date desc, id desc" class="o_kanban_mobile" quick_create="false">
+                <field name="code"/>
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="partner_name"/>
+                <field name="fnb_customer_segment"/>
+                <field name="tier_ribbon_theme"/>
+                <field name="priority"/>
+                <field name="ticket_type_id"/>
+                <field name="source"/>
+                <field name="branch_id"/>
+                <field name="sla_deadline"/>
+                <field name="user_id"/>
+                <field name="stage_id"/>
+                <field name="is_archive_requested"/>
+                <field name="active"/>
+                <field name="is_current_user_om"/>
+                <field name="has_scheduled_call"/>
+                <field name="survey_code"/>
+                <field name="csat_score"/>
+                <field name="nps_score"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="oe_kanban_global_click">
+                            <div class="o_kanban_record_top mb-2">
+                                <div class="o_kanban_record_headings">
+                                    <div class="mb-1" invisible="not code">
+                                        <span class="badge text-bg-secondary font-monospace">
+                                            <field name="code"/>
+                                        </span>
+                                    </div>
+                                    <strong class="o_kanban_record_title" style="font-size: 14px;">
+                                        <field name="name"/>
+                                    </strong>
+                                </div>
+                                <div class="o_kanban_record_top_right">
+                                    <field name="priority" widget="priority"/>
+                                </div>
+                            </div>
+
+                            <div class="o_kanban_record_body">
+                                <div class="d-flex align-items-center justify-content-between">
+                                    <span>
+                                        <i class="fa fa-user me-2" title="Khách hàng"/>
+                                        <field name="partner_id" invisible="not partner_id"/>
+                                        <span invisible="partner_id" class="text-secondary">
+                                            <field name="partner_name"/>
+                                        </span>
+                                    </span>
+                                    <field name="fnb_customer_segment"
+                                           widget="badge"
+                                           invisible="not fnb_customer_segment"
+                                           decoration-success="tier_ribbon_theme == 'bg-success'"
+                                           decoration-warning="tier_ribbon_theme == 'bg-warning'"
+                                           decoration-danger="tier_ribbon_theme == 'bg-danger'"
+                                           decoration-info="tier_ribbon_theme == 'bg-info'"
+                                           decoration-primary="tier_ribbon_theme == 'bg-primary'"
+                                           decoration-muted="tier_ribbon_theme == 'bg-dark'"/>
+                                </div>
+                                <div><i class="fa fa-map-marker me-2" title="Chi nhánh"/> <field name="branch_id"/></div>
+                                <div><i class="fa fa-info-circle me-2" title="Nguồn"/> <field name="source"/></div>
+                                <div><i class="fa fa-tags me-2" title="Loại vé"/> <field name="ticket_type_id" widget="badge"/></div>
+                                <div invisible="not has_scheduled_call" class="mt-1">
+                                    <span class="badge rounded-pill text-bg-info"><i class="fa fa-phone me-1" title="Có lịch hẹn khách"/>Có lịch hẹn khách</span>
+                                </div>
+                                <div invisible="not survey_code" class="mt-1">
+                                    <span class="badge rounded-pill text-bg-warning me-1" invisible="csat_score">
+                                        <i class="fa fa-envelope-o me-1" title="Đã gửi khảo sát"/>Khảo sát: <field name="survey_code"/>
+                                    </span>
+                                    <span class="badge rounded-pill text-bg-success" invisible="not csat_score">
+                                        <i class="fa fa-star me-1" title="Điểm đánh giá"/>CSAT: <field name="csat_score"/> | NPS: <field name="nps_score"/>
+                                    </span>
+                                </div>
+                                <div invisible="callback_status == 'none' and not is_vip_silent_care" class="mt-1">
+                                    <span class="badge rounded-pill text-bg-danger me-1" invisible="callback_status != 'pending'">
+                                        <i class="fa fa-phone me-1"/>Cần gọi cứu vãn
+                                    </span>
+                                    <span class="badge rounded-pill text-bg-success me-1" invisible="callback_status != 'recovered'">
+                                        <i class="fa fa-check me-1"/>Đã cứu vãn
+                                    </span>
+                                    <span class="badge rounded-pill text-bg-secondary me-1" invisible="callback_status not in ('failed', 'unreachable')">
+                                        <field name="callback_status"/>
+                                    </span>
+                                    <span class="badge rounded-pill text-bg-info me-1" invisible="not is_vip_silent_care">
+                                        <i class="fa fa-star me-1"/>VIP Chăm sóc ngầm
+                                    </span>
+                                </div>
+                            </div>
+
+                            <div class="o_kanban_record_bottom mt-3">
+                                <div class="oe_kanban_bottom_left">
+                                    <!-- NÚT 1: CSKH (Mở Popup) -->
+                                    <button name="action_request_archive_popup" type="object" 
+                                            class="btn btn-sm btn-outline-secondary me-2" 
+                                            title="Yêu cầu lưu trữ"
+                                            groups="crm_fnb_customer_care.group_fnb_cskh"
+                                            invisible="is_archive_requested == True or active == False or is_current_user_om == True">
+                                        <i class="fa fa-archive"/>
+                                    </button>
+                                    
+                                    <!-- NÚT 2: OM/ADMIN (Lưu trữ Bypass kèm Confirm Dialog) -->
+                                    <button name="action_direct_archive_by_om" type="object" 
+                                            class="btn btn-sm btn-outline-danger me-2" 
+                                            title="Lưu trữ tức thì (Bypass)"
+                                            confirm="Bạn đang thao tác với quyền Quản lý/Admin. Chắc chắn muốn Lưu trữ (Archive) trực tiếp Ticket này?"
+                                            invisible="active == False or is_current_user_om == False">
+                                        <i class="fa fa-archive"/>
+                                    </button>
+                                    
+                                    <field name="sla_deadline" widget="remaining_days"/>
+                                </div>
+                                <div class="oe_kanban_bottom_right">
+                                    <field name="user_id" widget="many2one_avatar_user"/>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <!-- 3. FORM VIEW -->
+    <record id="view_crm_fnb_ticket_form" model="ir.ui.view">
+        <field name="name">crm.fnb.ticket.form</field>
+        <field name="model">crm.fnb.ticket</field>
+        <field name="arch" type="xml">
+            <form string="Phiếu Chăm Sóc Khách Hàng">
+                <header>
+                    <!-- PHASE 1 - NGÀY 1: Nút thao tác Stage có kiểm soát -->
+                    <button name="action_acknowledge" string="Tiếp nhận sự cố" type="object"
+                            class="btn-primary" icon="fa-hand-paper-o"
+                            invisible="stage_code != 'new' or is_archive_requested or not active or is_current_user_pos"/>
+                    <button name="action_resolve" string="Đã giải quyết" type="object"
+                            class="btn-success" icon="fa-check"
+                            invisible="stage_code != 'in_progress' or is_archive_requested or not active or is_current_user_pos or callback_status == 'pending'"/>
+
+                    <!-- Issue 2 & 8: Nút Mở lại xử lý (Reopen) cho vé đã Resolved hoặc Closed (dành cho OM) -->
+                    <button name="action_reopen_ticket" string="Mở lại xử lý" type="object"
+                            class="btn-outline-warning" icon="fa-undo"
+                            confirm="Bạn có chắc chắn muốn Mở lại xử lý (Reopen) vé này về trạng thái 'Đang xử lý'?"
+                            invisible="stage_code not in ('resolved', 'closed') or (stage_code == 'closed' and not is_current_user_om) or is_archive_requested or not active or is_current_user_pos"
+                            groups="crm_fnb_customer_care.group_fnb_bm,crm_fnb_customer_care.group_fnb_cskh,crm_fnb_customer_care.group_fnb_om,crm_fnb_customer_care.group_fnb_admin"/>
+
+                    <!-- PHASE 1 - NGÀY 3: Nút Xác Nhận Cuộc Gọi Cứu Vãn (Issue L22: Ẩn khi vé đang có yêu cầu lưu trữ hoặc còn ở Stage New) -->
+                    <button name="action_open_callback_wizard" string="Xác Nhận Cuộc Gọi" type="object"
+                            class="btn-warning fw-bold text-dark" icon="fa-phone"
+                            invisible="callback_status != 'pending' or stage_code == 'new' or not active or is_archive_requested"/>
+
+                    <!-- Issue L24: Cấp thêm quyền Yêu cầu lưu trữ cho BM (Quản lý Chi nhánh) -->
+                    <button name="action_request_archive_popup" string="Yêu cầu lưu trữ" type="object" 
+                            class="btn-secondary" 
+                            groups="crm_fnb_customer_care.group_fnb_cskh,crm_fnb_customer_care.group_fnb_bm"
+                            invisible="is_archive_requested or not active or is_current_user_om"/>
+                    
+                    <button name="action_direct_archive_by_om" string="Lưu trữ tức thì" type="object" 
+                            class="btn-danger" 
+                            confirm="Bạn đang thao tác với quyền Quản lý/Admin. Chắc chắn muốn Lưu trữ (Archive) trực tiếp Ticket này?"
+                            invisible="not active or not is_current_user_om"/>
+                            
+                    <!-- Issue 2: Thanh Statusbar hiển thị tiến trình thuần túy (Read-only, kỷ luật giai đoạn 1 chiều) -->
+                    <field name="stage_id" widget="statusbar"/>
+                </header>
+                
+                <div class="alert alert-warning text-center" role="alert" invisible="is_archive_requested == False or active == False">
+                    <i class="fa fa-lock"/> Ticket đang có yêu cầu Lưu trữ chờ duyệt. <strong>Dữ liệu đã bị khóa chỉnh sửa!</strong>
+                </div>
+
+                <!-- PHASE 1 - NGÀY 3: Banner Báo động Cứu vãn Khách hàng & Ngoại lệ VIP -->
+                <div class="alert alert-danger d-flex align-items-center mb-2" role="alert" invisible="callback_status != 'pending' or stage_code != 'new' or not active">
+                    <i class="fa fa-exclamation-triangle fa-2x me-3 text-danger" title="Cảnh báo nguy cơ rời bỏ"/>
+                    <div>
+                        <h5 class="alert-heading mb-1 fw-bold text-danger">BÁO ĐỘNG NGUY CƠ RỜI BỎ — VUI LÒNG TIẾP NHẬN CA TRƯỚC KHI GỌI</h5>
+                        <p class="mb-0">Khách hàng đánh giá không hài lòng (CSAT: <field name="csat_score" readonly="1" class="d-inline"/>, NPS: <field name="nps_score" readonly="1" class="d-inline"/>đ — Điểm CRS: <field name="churn_risk_score" readonly="1" class="fw-bold d-inline"/>/100). Vui lòng Quản lý Chi nhánh/CSKH bấm <b>[Tiếp nhận sự cố]</b> để nhận ca (chống gọi trùng giữa các quản lý) trước khi thực hiện cuộc gọi cứu vãn.</p>
+                    </div>
+                </div>
+                <div class="alert alert-danger d-flex align-items-center mb-2" role="alert" invisible="callback_status != 'pending' or stage_code == 'new' or not active">
+                    <i class="fa fa-exclamation-triangle fa-2x me-3 text-danger" title="Cảnh báo nguy cơ rời bỏ"/>
+                    <div>
+                        <h5 class="alert-heading mb-1 fw-bold text-danger">BÁO ĐỘNG NGUY CƠ RỜI BỎ — CẦN THỰC HIỆN CUỘC GỌI CỨU VÃN</h5>
+                        <p class="mb-0">Khách hàng đánh giá không hài lòng (CSAT: <field name="csat_score" readonly="1" class="d-inline"/>, NPS: <field name="nps_score" readonly="1" class="d-inline"/>đ — Điểm CRS: <field name="churn_risk_score" readonly="1" class="fw-bold d-inline"/>/100). Vui lòng Quản lý Chi nhánh/CSKH thực hiện cuộc gọi hòa giải và bấm <b>[Xác Nhận Cuộc Gọi]</b> để hoàn tất.</p>
+                    </div>
+                </div>
+
+                <div class="alert alert-info d-flex align-items-center mb-2" role="alert" invisible="not is_vip_silent_care or not active">
+                    <i class="fa fa-star fa-2x me-3 text-warning" title="Khách VIP"/>
+                    <div>
+                        <h5 class="alert-heading mb-1 fw-bold text-primary">NGOẠI LỆ KHÁCH VIP — CHĂM SÓC NGẦM TẠI QUÁN</h5>
+                        <p class="mb-0">Khách VIP đánh giá mức trung tính. Hệ thống tự động bật cờ chăm sóc đặc biệt: Tuyệt đối không gọi điện thoại làm phiền; Quản lý trực tiếp tiếp đón và tặng món tráng miệng trong lần ghé sau.</p>
+                    </div>
+                </div>
+
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_survey_responses"
+                                type="object"
+                                class="oe_stat_button"
+                                icon="fa-star"
+                                invisible="survey_count == 0">
+                            <field name="survey_count" widget="statinfo" string="Khảo sát"/>
+                        </button>
+                    </div>
+                    <field name="is_current_user_om" invisible="1"/>
+                    <field name="has_pending_archive" invisible="1"/>
+                    <field name="is_current_user_pos" invisible="1"/>
+                    <field name="tier_ribbon_theme" invisible="1"/>
+                    <div class="float-end mt-2 d-flex align-items-center gap-2" invisible="not fnb_customer_segment">
+                        <span class="text-muted text-uppercase fw-semibold" style="font-size: 11px; letter-spacing: 0.4px;"
+                              title="Cấp bậc thành viên hiện tại của khách hàng (không phải giai đoạn xử lý phiếu)">
+                            <i class="fa fa-id-badge me-1" title="Thành viên"/>Thành viên:
+                        </span>
+                        <field name="fnb_customer_segment" 
+                               widget="badge" 
+                               class="fs-6"
+                               decoration-success="tier_ribbon_theme == 'bg-success'" 
+                               decoration-warning="tier_ribbon_theme == 'bg-warning'" 
+                               decoration-danger="tier_ribbon_theme == 'bg-danger'" 
+                               decoration-info="tier_ribbon_theme == 'bg-info'" 
+                               decoration-primary="tier_ribbon_theme == 'bg-primary'" 
+                               decoration-muted="tier_ribbon_theme == 'bg-dark'"
+                               readonly="1"/>
+                    </div>
+                    <widget name="web_ribbon" title="Đã lưu trữ" bg_color="text-bg-secondary" invisible="active == True"/>
+                    
+                    <div class="oe_title">
+                        <div class="d-flex align-items-center mb-1" invisible="not code">
+                            <span class="badge text-bg-primary font-monospace fs-6 me-2">
+                                <i class="fa fa-ticket me-1" title="Mã Vé"/>
+                                <field name="code" readonly="1" class="d-inline"/>
+                            </span>
+                            <span class="text-muted small" invisible="id">(Mã dự kiến - Tự động cấp khi Lưu)</span>
+                        </div>
+                        <label for="name" class="oe_edit_only" string="Tiêu đề / Tóm tắt sự việc"/>
+                        <h1>
+                            <field name="name" placeholder="Vd: Phản ánh thái độ nhân viên..." readonly="stage_code == 'closed' or is_archive_requested == True"/>
+                        </h1>
+                    </div>
+
+                    <group readonly="is_archive_requested == True">
+                        <group name="customer_info" string="Khách hàng &amp; Chi nhánh">
+                            <field name="partner_id" widget="res_partner_many2one" 
+                                   domain="[('is_internal_user', '=', False), '|', ('is_fnb_customer', '=', True), ('fnb_customer_segment', '!=', False)]"
+                                   placeholder="Chọn nếu là Khách thành viên F&amp;B..."
+                                   readonly="stage_code != 'new' or is_archive_requested == True"/>
+                            <field name="fnb_customer_code" invisible="not partner_id"/>
+                            <field name="partner_name" placeholder="Tên khách (nếu là Khách vãng lai)..."
+                                   readonly="stage_code != 'new' or is_archive_requested == True"/>
+                            <field name="phone" widget="phone" options="{'enable_sms': True}" placeholder="SĐT liên hệ..."
+                                   readonly="stage_code != 'new' or is_archive_requested == True"/>
+                            <field name="email" widget="email" placeholder="Email liên hệ..."
+                                   readonly="stage_code != 'new' or is_archive_requested == True"/>
+                            <field name="pos_reference" placeholder="Mã bill POS (nếu khách còn giữ)..."
+                                   readonly="stage_code != 'new' or is_archive_requested == True"/>
+                            <field name="is_walk_in_customer" invisible="1"/>
+                            <field name="fnb_customer_segment" invisible="1"/>
+                            <field name="branch_id" readonly="stage_code != 'new' or is_current_user_pos == True or is_archive_requested == True"/>
+                        </group>
+                        
+                        <group name="ticket_info" string="Chi tiết Khiếu nại">
+                            <field name="ticket_type_id" readonly="(stage_code != 'new' and not is_current_user_om) or is_archive_requested == True"/>
+                            <field name="source" readonly="stage_code != 'new' or is_archive_requested == True"/>
+                            <field name="priority" widget="priority" readonly="stage_code in ('resolved', 'closed') or is_archive_requested == True"/>
+                            <field name="sla_deadline" readonly="(stage_code != 'new' and not is_current_user_om) or is_archive_requested == True"/>
+                            <field name="allowed_user_ids" invisible="1"/>
+                            <field name="user_id" widget="many2one_avatar_user" domain="[('id', 'in', allowed_user_ids)]" required="1"
+                                   readonly="(stage_code != 'new' and not is_current_user_om) or stage_code in ('resolved', 'closed') or is_archive_requested == True"/>
+                            <field name="create_uid" readonly="1"/>
+                            <field name="cskh_id" readonly="1" invisible="is_current_user_pos == True"/>
+                            <field name="active" invisible="1"/>
+                            <field name="is_archive_requested" invisible="1"/>
+                            <field name="close_date" invisible="1"/>
+                            <field name="stage_code" invisible="1"/>
+                            <field name="has_scheduled_call" invisible="1"/>
+                        </group>
+                    </group>
+
+                    <group name="sla_tracking" string="Theo dõi Tiến độ (SLA)" invisible="stage_code == 'new'">
+                        <group>
+                            <field name="acknowledge_date" readonly="1"/>
+                            <field name="mtta_minutes" readonly="1"/>
+                            <field name="grace_call_deadline" readonly="1" invisible="not grace_call_deadline"/>
+                        </group>
+                        <group>
+                            <field name="resolved_date" readonly="1" invisible="not resolved_date"/>
+                            <field name="is_escalated_to_om" readonly="1" invisible="not is_escalated_to_om"/>
+                            <field name="closing_action_taken" readonly="1" invisible="not closing_action_taken"/>
+                        </group>
+                    </group>
+
+                    <group name="survey_tracking" string="Kết quả Khảo sát Hài lòng (CSAT &amp; NPS)" invisible="survey_count == 0">
+                        <group>
+                            <field name="survey_code" readonly="1"/>
+                            <field name="survey_state" widget="badge" readonly="1"/>
+                            <field name="survey_url" widget="url" readonly="1"/>
+                        </group>
+                        <group>
+                            <field name="csat_score" readonly="1" invisible="not csat_score"/>
+                            <field name="nps_score" readonly="1" invisible="not csat_score"/>
+                            <field name="customer_feedback" readonly="1" invisible="not customer_feedback"/>
+                        </group>
+                    </group>
+
+                    <group name="callback_tracking" string="Thông Tin Cứu Vãn Khách Hàng" invisible="callback_status == 'none' and not is_vip_silent_care">
+                        <group string="Đánh giá Nguy cơ Rời bỏ">
+                            <field name="churn_risk_score" widget="progressbar" readonly="1"/>
+                            <field name="risk_level" widget="badge"
+                                   decoration-danger="risk_level == 'at_risk'"
+                                   decoration-warning="risk_level == 'neutral'"
+                                   decoration-success="risk_level == 'safe'"
+                                   readonly="1"/>
+                            <field name="zone_code" invisible="1"/>
+                            <field name="is_vip_silent_care" widget="boolean_toggle" readonly="stage_code in ('resolved', 'closed') or is_archive_requested == True"/>
+                        </group>
+                        <group string="Tiến độ Cuộc gọi Cứu vãn">
+                            <field name="callback_status" widget="badge"
+                                   decoration-danger="callback_status == 'pending'"
+                                   decoration-success="callback_status == 'recovered'"
+                                   decoration-muted="callback_status in ('failed', 'unreachable')"
+                                   readonly="1"/>
+                            <field name="callback_attempt_count" invisible="callback_attempt_count == 0" readonly="1"/>
+                            <field name="callback_user_id" readonly="1"/>
+                            <field name="callback_deadline" readonly="1"/>
+                            <field name="callback_notes" invisible="not callback_notes" readonly="1"/>
+                        </group>
+                    </group>
+
+                    <notebook>
+                        <page string="Phương án xử lý" name="resolution" invisible="stage_code == 'new' or callback_status == 'pending'">
+                            <field name="available_resolution_keywords" invisible="1"/>
+                            <field name="resolution_notes" invisible="1"/>
+                            <field name="resolution_chips_payload"
+                                   widget="fnb_resolution_chips"
+                                   nolabel="1"
+                                   readonly="is_archive_requested == True or stage_code in ('resolved', 'closed')"/>
+                        </page>
+                        <page string="Mô tả sự việc" name="description">
+                            <field name="description" placeholder="Ghi nhận chi tiết phản ánh..." readonly="stage_code in ('resolved', 'closed') or is_archive_requested == True"/>
+                        </page>
+                        <page string="Ghi chú nội bộ" name="internal_notes">
+                            <field name="internal_notes" placeholder="Các thông tin trao đổi..." readonly="stage_code == 'closed' or is_archive_requested == True"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter reload_on_post="True"/>
+            </form>
+        </field>    
+    </record>
+
+    <!-- 3.5. LIST VIEW -->
+    <record id="view_crm_fnb_ticket_tree" model="ir.ui.view">
+        <field name="name">crm.fnb.ticket.tree</field>
+        <field name="model">crm.fnb.ticket</field>
+        <field name="arch" type="xml">
+            <list string="Phiếu Chăm Sóc Khách Hàng">
+                <field name="code" decoration-bf="1"/>
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="tier_ribbon_theme" column_invisible="True"/>
+                <field name="fnb_customer_segment"
+                       string="Thành viên"
+                       widget="badge"
+                       decoration-success="tier_ribbon_theme == 'bg-success'"
+                       decoration-warning="tier_ribbon_theme == 'bg-warning'"
+                       decoration-danger="tier_ribbon_theme == 'bg-danger'"
+                       decoration-info="tier_ribbon_theme == 'bg-info'"
+                       decoration-primary="tier_ribbon_theme == 'bg-primary'"
+                       decoration-muted="tier_ribbon_theme == 'bg-dark'"
+                       optional="show"/>
+                <field name="branch_id"/>
+                <field name="ticket_type_id"/>
+                <field name="source"/>
+                <field name="user_id"/>
+                <field name="stage_id"/>
+                <field name="sla_deadline" widget="remaining_days" optional="show"/>
+                <field name="priority" widget="priority"/>
+                <field name="churn_risk_score" optional="show"/>
+                <field name="callback_status" widget="badge"
+                       decoration-danger="callback_status == 'pending'"
+                       decoration-success="callback_status == 'recovered'"
+                       decoration-muted="callback_status in ('failed', 'unreachable', 'none')"
+                       optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- 4. PIVOT & GRAPH VIEWS CHO PHÂN TÍCH SLA (TỐI GIẢN CHỈ ĐẾM SỐ LƯỢNG VÉ) -->
+    <record id="view_crm_fnb_ticket_pivot_sla" model="ir.ui.view">
+        <field name="name">crm.fnb.ticket.pivot.sla</field>
+        <field name="model">crm.fnb.ticket</field>
+        <field name="arch" type="xml">
+            <pivot string="Báo Cáo Tiến Độ &amp; Cam Kết Xử Lý (SLA)" sample="1">
+                <field name="branch_id" type="row"/>
+                <field name="sla_status" type="col"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_crm_fnb_ticket_graph_sla" model="ir.ui.view">
+        <field name="name">crm.fnb.ticket.graph.sla</field>
+        <field name="model">crm.fnb.ticket</field>
+        <field name="arch" type="xml">
+            <graph string="Biểu Đồ Tiến Độ &amp; Cam Kết Xử Lý (SLA)" type="bar" sample="1" stacked="True">
+                <field name="branch_id"/>
+                <field name="sla_status"/>
+            </graph>
+        </field>
+    </record>
+
+    <!-- 5. ACTION VIEWS -->
+    <record id="action_crm_fnb_ticket" model="ir.actions.act_window">
+        <field name="name">Phiếu Chăm Sóc Khách Hàng</field>
+        <field name="res_model">crm.fnb.ticket</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="search_view_id" ref="view_crm_fnb_ticket_search"/>
+        <field name="context">{'search_default_my_ticket': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Không có sự cố nào cần xử lý.
+            </p>
+            <p>
+                Dữ liệu sự cố từ quầy thu ngân POS, mã QR tại bàn, mã QR hóa đơn và Hotline sẽ tự động tập trung tại đây.
+            </p>
+        </field>
+    </record>
+
+    <!-- ACTION PHÂN TÍCH SLA DÀNH CHO MENU BÁO CÁO -->
+    <record id="action_crm_fnb_ticket_sla_analysis" model="ir.actions.act_window">
+        <field name="name">Báo Cáo Tiến Độ &amp; Cam Kết Xử Lý (SLA)</field>
+        <field name="res_model">crm.fnb.ticket</field>
+        <field name="view_mode">pivot,graph,list,form</field>
+        <field name="search_view_id" ref="view_crm_fnb_ticket_search"/>
+        <field name="context">{}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Chưa có dữ liệu vé khiếu nại để phân tích SLA.
+            </p>
+            <p>
+                Dữ liệu sẽ tự động tổng hợp khi có khiếu nại từ POS, QR hoặc Hotline.
+            </p>
+        </field>
+    </record>
+</odoo>

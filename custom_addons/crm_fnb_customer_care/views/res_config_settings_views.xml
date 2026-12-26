@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit.crm.fnb</field>
+        <field name="model">res.config.settings</field>
+        <field name="priority" eval="70"/>
+        <field name="inherit_id" ref="base.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form" position="inside">
+                <app data-string="F&amp;B CRM" string="F&amp;B CRM" name="crm_fnb_customer_care">
+                    <block title="Đóng Băng Cuộc Gọi Cứu Vãn Lịch Sự Ban Đêm (Courtesy Night Freeze)" id="courtesy_freeze_setting">
+                        <setting id="courtesy_freeze_toggle" string="Chế độ Đóng băng Giờ vàng Ban đêm" help="Tạm dừng tính hạn chót SLA trong khung giờ nghỉ ngơi của khách hàng">
+                            <field name="fnb_courtesy_freeze_enabled"/>
+                            <div class="content-group mt16" invisible="not fnb_courtesy_freeze_enabled">
+                                <div class="row mt8">
+                                    <label for="fnb_courtesy_freeze_start" string="Giờ Bắt Đầu Đóng Băng (Tối)" class="col-lg-4 o_light_label"/>
+                                    <field name="fnb_courtesy_freeze_start" widget="float_time" class="col-lg-3"/>
+                                </div>
+                                <div class="row mt8">
+                                    <label for="fnb_courtesy_freeze_end" string="Giờ Mở Lại Tính Giờ (Sáng)" class="col-lg-4 o_light_label"/>
+                                    <field name="fnb_courtesy_freeze_end" widget="float_time" class="col-lg-3"/>
+                                </div>
+                                <div class="text-muted mt8">
+                                    Mặc định từ 21:00 tối đến 08:30 sáng hôm sau (11.5 giờ đóng băng, 12.5 giờ làm việc/ngày).
+                                </div>
+                            </div>
+                        </setting>
+                    </block>
+                </app>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="action_crm_fnb_res_config_settings" model="ir.actions.act_window">
+        <field name="name">Thiết Lập Vận Hành F&amp;B</field>
+        <field name="type">ir.actions.act_window</field>
+        <field name="res_model">res.config.settings</field>
+        <field name="view_mode">form</field>
+        <field name="target">current</field>
+        <field name="context">{'module' : 'crm_fnb_customer_care'}</field>
+    </record>
+</odoo>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates id="template" xml:space="preserve">
+    <t t-name="crm_fnb_customer_care.ReceiptHeader" t-inherit="point_of_sale.ReceiptHeader" t-inherit-mode="extension">
+        <xpath expr="//div[hasclass('cashier')]" position="replace">
+            <div t-if="order?.config?.module_pos_hr and order?.getCashierName()" class="cashier">
+                <div>Thu ngân phục vụ: <t t-esc="order.getCashierName()" /></div>
+            </div>
+            <div t-elif="order?.config?.name" class="cashier">
+                <div>Quầy phục vụ: <t t-esc="order.config.name" /></div>
+            </div>
+        </xpath>
+    </t>
+</templates>
+

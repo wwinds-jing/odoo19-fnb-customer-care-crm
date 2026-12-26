@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_pos_pos_form_fnb_customer_care" model="ir.ui.view">
+        <field name="name">pos.order.form.fnb.customer.care</field>
+        <field name="model">pos.order</field>
+        <field name="inherit_id" ref="point_of_sale.view_pos_pos_form"/>
+        <field name="arch" type="xml">
+            <!-- Stat Buttons -->
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_view_fnb_survey"
+                        type="object"
+                        class="oe_stat_button"
+                        icon="fa-star"
+                        invisible="not fnb_survey_id">
+                    <div class="o_stat_info">
+                        <span class="o_stat_text">Khảo Sát F&amp;B</span>
+                        <span class="o_stat_value" invisible="not fnb_feedback_submitted">Đã Đánh Giá</span>
+                    </div>
+                </button>
+                <button name="action_view_fnb_ticket"
+                        type="object"
+                        class="oe_stat_button text-danger"
+                        icon="fa-life-ring"
+                        invisible="not fnb_ticket_id">
+                    <div class="o_stat_info">
+                        <span class="o_stat_text text-danger fw-bold">Sự Cố Cứu Vãn</span>
+                        <span class="o_stat_value text-danger">Vé Khẩn Cấp</span>
+                    </div>
+                </button>
+            </xpath>
+
+            <!-- Tab Khảo sát QR Động -->
+            <xpath expr="//notebook" position="inside">
+                <page string="Khảo Sát F&amp;B (QR Động)" name="fnb_survey_page">
+                    <group>
+                        <group string="Cấu Hình QR Động Dưới Chân Bill">
+                            <field name="fnb_qr_token" readonly="1"/>
+                            <field name="fnb_qr_url" widget="url" readonly="1"/>
+                            <field name="fnb_feedback_submitted" widget="boolean_toggle" readonly="1"/>
+                            <field name="fnb_branch_id" readonly="1"/>
+                        </group>
+                        <group string="Kết Quả Đánh Giá &amp; Cứu Vãn">
+                            <field name="fnb_survey_id" readonly="1"/>
+                            <field name="fnb_ticket_id" readonly="1"/>
+                        </group>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>
+

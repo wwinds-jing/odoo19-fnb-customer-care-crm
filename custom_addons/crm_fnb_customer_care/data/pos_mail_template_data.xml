@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="0">
+        <!-- Ghi đè mẫu Email gửi hóa đơn POS sang chuẩn Tiếng Việt F&B chuyên nghiệp -->
+        <record id="point_of_sale.email_template_pos_receipt" model="mail.template">
+            <field name="name">POS F&amp;B: Hóa đơn điện tử gửi khách hàng</field>
+            <field name="description">Gửi hóa đơn thanh toán POS đính kèm cho khách hàng với giao diện Tiếng Việt chuẩn F&amp;B</field>
+            <field name="model_id" ref="point_of_sale.model_pos_order"/>
+            <field name="subject">Hóa đơn điện tử từ {{ object.config_id.name }} (Mã đơn: {{ object.pos_reference or object.name }})</field>
+            <field name="email_from">{{ (object.company_id.email_formatted or object.user_id.email_formatted) }}</field>
+            <field name="email_to" eval="False"/>
+            <field name="partner_to" eval="False"/>
+            <field name="use_default_to" eval="False"/>
+            <field name="lang">{{ object.partner_id.lang or user.lang }}</field>
+            <field name="auto_delete" eval="False"/>
+            <field name="body_html" type="html">
+                <div style="margin: 0; padding: 16px; font-family: Arial, Helvetica, sans-serif; font-size: 14px; color: #1e293b; line-height: 1.6;">
+                    <t t-set="client_name" t-value="object.partner_id.name"/>
+                    <t t-set="store_name" t-value="object.config_id.name or object.company_id.name"/>
+                    <t t-set="company_name" t-value="object.company_id.name or 'Hệ thống Nhà hàng F&amp;B'"/>
+                    <t t-set="cashier_name" t-value="object.user_id.name or 'Nhân viên Thu ngân'"/>
+                    <t t-set="base_url" t-value="object.get_base_url()"/>
+                    <t t-set="tz" t-value="object.company_id.partner_id.tz or 'Asia/Ho_Chi_Minh'"/>
+                    <t t-set="lg" t-value="object.partner_id.lang or user.lang or 'vi_VN'"/>
+
+                    <div style="border-bottom: 2px solid #f59e0b; padding-bottom: 10px; margin-bottom: 16px;">
+                        <strong style="font-size: 16px; color: #b45309;"><t t-out="company_name">Hệ thống Nhà hàng F&amp;B</t></strong>
+                        <span style="color: #64748b; font-size: 13px;"> — <t t-out="store_name">Chi nhánh</t></span>
+                    </div>
+
+                    <div>
+                        <t t-if="client_name">Kính chào Quý khách <strong><t t-out="client_name">Khách hàng</t></strong>,</t>
+                        <t t-else="">Kính chào Quý khách hàng thân mến,</t>
+                    </div>
+                    <br/>
+                    <div>
+                        Chân thành cảm ơn Quý khách đã tin tưởng và dùng bữa tại <strong><t t-out="store_name">Chi nhánh</t></strong>!
+                    </div>
+                    <div>
+                        Đính kèm theo email này là biên lai thanh toán chi tiết của Quý khách:
+                    </div>
+
+                    <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px 16px; margin: 14px 0;">
+                        <div>• <strong>Mã biên lai:</strong> <t t-out="object.pos_reference or object.name">Order-0001</t></div>
+                        <div>• <strong>Thời gian thanh toán:</strong>
+                            <t t-out="format_datetime(dt=object.date_order, tz=tz, dt_format='dd/MM/yyyy HH:mm', lang_code=lg) or ''">25/10/2026 19:30</t>
+                        </div>
+                        <div>• <strong>Thu ngân phục vụ:</strong> <t t-out="cashier_name">NV Thu Ngân 1</t></div>
+                        <div>• <strong>Tổng thanh toán:</strong> <strong style="color: #16a34a;"><t t-out="format_amount(object.amount_total, object.currency_id) or ''">0 ₫</t></strong></div>
+                    </div>
+
+                    <div>
+                        Nếu cần hỗ trợ thêm hoặc đóng góp ý kiến về chất lượng món ăn và dịch vụ, Quý khách có thể truy cập cổng thông tin tại
+                        <a t-att-href="base_url" style="color: #2563eb; text-decoration: none; font-weight: bold;"><t t-out="base_url">https://fnb.example.com</t></a>
+                        hoặc phản hồi trực tiếp lại email này.
+                    </div>
+                    <br/>
+                    <div>Kính chúc Quý khách thật nhiều sức khỏe và hẹn sớm được đón tiếp Quý khách lần sau!</div>
+                    <br/>
+                    <div>
+                        Trân trọng,<br/>
+                        <strong>Đội ngũ Chăm sóc Khách hàng — <t t-out="store_name">Chi nhánh</t></strong>
+                    </div>
+                </div>
+            </field>
+        </record>
+
+        <!-- Tự động đồng bộ cấu hình hệ thống (web.base.url.freeze & Logo thương hiệu F&B) khi nâng cấp module -->
+        <function model="crm.fnb.ticket" name="_backfill_all_fnb_sequences"/>
+    </data>
+</odoo>

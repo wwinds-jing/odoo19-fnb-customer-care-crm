@@ -1,0 +1,448 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- LIST VIEW -->
+    <record id="view_crm_fnb_kpi_target_list" model="ir.ui.view">
+        <field name="name">crm.fnb.kpi.target.list</field>
+        <field name="model">crm.fnb.kpi.target</field>
+        <field name="arch" type="xml">
+            <list string="Thiết Lập Chỉ Tiêu KPI"
+                  decoration-success="state == 'achieved'"
+                  decoration-warning="state == 'warning'"
+                  decoration-danger="state == 'failed'">
+                <field name="name"/>
+                <field name="kpi_metric"/>
+                <field name="branch_id"/>
+                <field name="period_type"/>
+                <field name="date_from"/>
+                <field name="date_to"/>
+                <field name="target_value"/>
+                <field name="actual_value"/>
+                <field name="achievement_rate"/>
+                <field name="achievement_rate_bar" widget="progressbar" string="Tiến Độ"/>
+                <field name="lock_date" optional="hide"/>
+                <field name="lock_status" string="Khóa Vĩnh Viễn" widget="badge"
+                       decoration-danger="lock_status == 'locked'" decoration-success="lock_status == 'open'" optional="show"/>
+                <field name="state" widget="badge"
+                       decoration-success="state == 'achieved'"
+                       decoration-warning="state == 'warning'"
+                       decoration-danger="state == 'failed'"
+                       decoration-info="state == 'in_progress'"
+                       decoration-muted="state in ('draft', 'closed')"/>
+                <field name="responsible_id" optional="show"/>
+                <field name="company_id" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- FORM VIEW -->
+    <record id="view_crm_fnb_kpi_target_form" model="ir.ui.view">
+        <field name="name">crm.fnb.kpi.target.form</field>
+        <field name="model">crm.fnb.kpi.target</field>
+        <field name="arch" type="xml">
+            <form string="Mục Tiêu &amp; Chỉ Số KPI CSKH">
+                <header>
+                    <!-- Nút 1: Làm mới giữa kỳ (dành cho CSKH, BM, OM, Admin - chỉ khả dụng khi kỳ chưa kết thúc và chưa khóa) -->
+                    <button name="action_refresh_actuals" string="Làm Mới Số Liệu (Giữa Kỳ)" type="object"
+                            class="btn-primary" icon="fa-refresh"
+                            invisible="context.get('is_reporting_mode') or is_period_ended or is_locked"
+                            groups="crm_fnb_customer_care.group_fnb_cskh,crm_fnb_customer_care.group_fnb_bm,crm_fnb_customer_care.group_fnb_om,crm_fnb_customer_care.group_fnb_admin"/>
+                    
+                    <!-- Nút 2: Cập nhật đối soát trong thời hạn đối soát sau kỳ (chỉ OM và Admin có quyền, hiển thị khi kỳ đã hết hạn nhưng chưa bị khóa) -->
+                    <button name="action_refresh_actuals" string="Cập Nhật Đối Soát Sau Kỳ" type="object"
+                            class="btn-warning" icon="fa-history"
+                            invisible="context.get('is_reporting_mode') or not is_period_ended or is_locked"
+                            groups="crm_fnb_customer_care.group_fnb_om,crm_fnb_customer_care.group_fnb_admin"/>
+
+                    <button name="action_set_in_progress" string="Bắt Đầu Theo Dõi" type="object"
+                            invisible="context.get('is_reporting_mode') or state != 'draft'" class="btn-secondary"
+                            groups="crm_fnb_customer_care.group_fnb_om,crm_fnb_customer_care.group_fnb_admin"/>
+                    <button name="action_close_target" string="Đóng Kỳ Đánh Giá" type="object"
+                            invisible="context.get('is_reporting_mode') or state in ('draft', 'closed')" class="btn-secondary"
+                            groups="crm_fnb_customer_care.group_fnb_om,crm_fnb_customer_care.group_fnb_admin"/>
+                    <button name="action_reset_draft" string="Đặt Lại Dự Thảo" type="object"
+                            invisible="context.get('is_reporting_mode') or state == 'draft'" class="btn-link"
+                            groups="crm_fnb_customer_care.group_fnb_om,crm_fnb_customer_care.group_fnb_admin"/>
+                    <field name="state" widget="statusbar"
+                           statusbar_visible="draft,in_progress,achieved,warning,failed,closed"/>
+                </header>
+                <sheet>
+                    <field name="is_period_ended" invisible="1"/>
+                    <field name="is_locked" invisible="1"/>
+                    
+                    <!-- Alert Banners -->
+                    <div class="alert alert-danger d-flex align-items-center mb-3" role="alert" invisible="not is_locked">
+                        <i class="fa fa-lock fa-2x me-3"/>
+                        <div>
+                            <strong>KỲ ĐÁNH GIÁ ĐÃ KHÓA VĨNH VIỄN:</strong> Chỉ tiêu KPI này đã qua thời hạn đối soát sau kỳ và đã bị đóng băng số liệu, không thể cập nhật thêm.
+                        </div>
+                    </div>
+                    <div class="alert alert-warning d-flex align-items-center mb-3" role="alert" invisible="not is_period_ended or is_locked">
+                        <i class="fa fa-clock-o fa-2x me-3"/>
+                        <div>
+                            <strong>KỲ ĐÃ KẾT THÚC - ĐANG TRONG THỜI HẠN ĐỐI SOÁT SAU KỲ:</strong> Kỳ đánh giá kết thúc ngày <field name="date_to" readonly="1" class="fw-bold d-inline"/>. Đang trong thời hạn đối soát trước hạn chót <field name="lock_date" readonly="1" class="fw-bold d-inline"/>. Chỉ Giám đốc Vận hành (OM) có quyền cập nhật đối soát lại số liệu.
+                        </div>
+                    </div>
+
+                    <div class="oe_title">
+                        <label for="name" string="Tên Mục Tiêu KPI"/>
+                        <h1>
+                            <field name="name" placeholder="Ví dụ: CSAT Q4/2026 Toàn Hệ Thống" readonly="is_locked"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group string="Cấu Hình Chỉ Số &amp; Chu Kỳ">
+                            <field name="kpi_metric" readonly="is_locked"/>
+                            <field name="unit_display" readonly="1"/>
+                            <field name="period_type" readonly="is_locked"/>
+                            <label for="date_from" string="Khoảng Thời Gian"/>
+                            <div class="o_row">
+                                <field name="date_from" class="oe_inline" readonly="is_locked"/>
+                                <span class="o_form_label mx-2">đến</span>
+                                <field name="date_to" class="oe_inline" readonly="is_locked"/>
+                            </div>
+                            <field name="branch_id" placeholder="Để trống nếu áp dụng Toàn Chuỗi" readonly="is_locked"/>
+                            <label for="grace_days" string="Thời Hạn Đối Soát &amp; Khóa Sổ"/>
+                            <div class="o_row">
+                                <span class="me-1">Đối soát</span>
+                                <field name="grace_days" class="oe_inline text-center" style="width: 45px !important;" readonly="is_locked"/>
+                                <span class="mx-1">ngày (Khóa:</span>
+                                <field name="lock_date" class="oe_inline fw-bold text-danger" readonly="1"/>
+                                <span>)</span>
+                            </div>
+                        </group>
+                        <group string="Mục Tiêu &amp; Kết Quả Đo Lường">
+                            <field name="target_value" readonly="is_locked"/>
+                            <field name="min_threshold" readonly="is_locked"/>
+                            <field name="actual_value" class="fw-bold fs-5"/>
+                            <field name="achievement_rate"/>
+                            <field name="achievement_rate_bar" widget="progressbar"/>
+                            <field name="is_overachieved" invisible="1"/>
+                            <field name="responsible_id" readonly="is_locked"/>
+                            <field name="company_id" groups="base.group_multi_company" readonly="is_locked"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Kế Hoạch Hành Động &amp; Ghi Chú" name="notes">
+                            <field name="notes" placeholder="Chi tiết định hướng cải thiện dịch vụ, kịch bản chăm sóc hoặc phân công hành động cụ thể cho đội ngũ..."/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- KANBAN VIEW (VISUAL REPORTING CARDS) -->
+    <record id="view_crm_fnb_kpi_target_kanban" model="ir.ui.view">
+        <field name="name">crm.fnb.kpi.target.kanban</field>
+        <field name="model">crm.fnb.kpi.target</field>
+        <field name="arch" type="xml">
+            <kanban class="o_kanban_mobile" default_group_by="kpi_metric" sample="1" create="false">
+                <field name="name"/>
+                <field name="kpi_metric"/>
+                <field name="period_type"/>
+                <field name="branch_id"/>
+                <field name="is_global"/>
+                <field name="is_period_ended"/>
+                <field name="date_from"/>
+                <field name="date_to"/>
+                <field name="target_value"/>
+                <field name="actual_value"/>
+                <field name="achievement_rate"/>
+                <field name="achievement_rate_bar"/>
+                <field name="is_overachieved"/>
+                <field name="state"/>
+                <field name="color"/>
+                <field name="unit_display"/>
+                <field name="responsible_id"/>
+                <templates>
+                    <t t-name="card">
+                        <!-- VỎ THẺ CARD (DYNAMIC BORDER & TINT THEO TRẠNG THÁI) -->
+                        <div t-attf-class="oe_kanban_global_click p-3 rounded-3 shadow-sm position-relative overflow-hidden border #{record.is_global.raw_value ? 'border-primary border-2 bg-primary-subtle bg-opacity-10' : (record.is_overachieved.raw_value ? 'border-success border-2 bg-success-subtle bg-opacity-10' : (record.is_period_ended.raw_value and record.state.raw_value == 'failed' ? 'border-danger border-2 bg-danger-subtle bg-opacity-10' : (record.is_period_ended.raw_value and record.state.raw_value == 'warning' ? 'border-warning border-2 bg-warning-subtle bg-opacity-10' : 'border-secondary-subtle bg-body')))}">
+                            
+                            <!-- 1. TOP HEADER: TAG CHI NHÁNH & HUY HIỆU TRẠNG THÁI (CHỐNG TRÀN VĂNG CHỮ 100%) -->
+                            <div class="d-flex justify-content-between align-items-center gap-1 mb-2">
+                                <!-- Tag Chi Nhánh / Toàn Chuỗi (Có max-width và text-truncate) -->
+                                <div class="text-truncate" style="max-width: 58%;">
+                                    <span class="badge rounded-pill text-bg-secondary px-2 py-1 text-truncate d-inline-block mw-100" invisible="not branch_id" t-att-title="record.branch_id.value">
+                                        <i class="fa fa-map-marker me-1" title="Chi nhánh"/> <field name="branch_id"/>
+                                    </span>
+                                    <span class="badge rounded-pill text-bg-primary px-2 py-1 fw-bold shadow-sm" invisible="branch_id">
+                                        <i class="fa fa-globe me-1" title="Toàn chuỗi"/> Toàn Hệ Thống
+                                    </span>
+                                </div>
+                                
+                                <!-- Badge Thành Tích / Cảnh Báo (flex-shrink-0 để không bao giờ bị cắt chữ) -->
+                                <div class="flex-shrink-0">
+                                    <!-- Khi Vượt KPI -->
+                                    <span class="badge rounded-pill text-bg-success shadow-sm px-2 py-1 fw-bold text-nowrap" invisible="not is_overachieved">
+                                        <i class="fa fa-trophy me-1" title="Vượt mục tiêu"/> VƯỢT KPI
+                                    </span>
+                                    <!-- Khi Đạt Mục Tiêu -->
+                                    <span class="badge rounded-pill text-bg-success shadow-sm px-2 py-1 fw-bold text-nowrap" invisible="is_overachieved or state != 'achieved'">
+                                        <i class="fa fa-check-circle me-1" title="Đạt mục tiêu"/> ĐẠT CHỈ TIÊU
+                                    </span>
+                                    <!-- Khi Kỳ Đang Diễn Ra (Chưa hết hạn date_to): Trạng thái Đang Theo Dõi / Tích Lũy Nhân Văn -->
+                                    <span class="badge rounded-pill text-bg-info text-white shadow-sm px-2 py-1 fw-bold text-nowrap" invisible="is_period_ended or state in ('achieved', 'closed')">
+                                        <i class="fa fa-line-chart me-1" title="Đang tích lũy"/> ĐANG TÍCH LŨY
+                                    </span>
+                                    <!-- Khi Kỳ Đã Hết Hạn: Mới phân định Cảnh Báo / Chưa Đạt -->
+                                    <span class="badge rounded-pill text-bg-warning shadow-sm px-2 py-1 fw-bold text-nowrap" invisible="not is_period_ended or state != 'warning'">
+                                        <i class="fa fa-exclamation-triangle me-1" title="Cần cải thiện"/> CẦN CẢI THIỆN
+                                    </span>
+                                    <span class="badge rounded-pill text-bg-danger shadow-sm px-2 py-1 fw-bold text-nowrap" invisible="not is_period_ended or state != 'failed'">
+                                        <i class="fa fa-times-circle me-1" title="Chưa đạt"/> CHƯA ĐẠT
+                                    </span>
+                                    <!-- Khi Đã Đóng Kỳ -->
+                                    <span class="badge rounded-pill text-bg-secondary px-2 py-1 text-nowrap" invisible="state != 'closed'">
+                                        <i class="fa fa-lock me-1" title="Đã đóng kỳ"/> ĐÃ ĐÓNG KỲ
+                                    </span>
+                                </div>
+                            </div>
+
+                            <!-- 2. TIÊU ĐỀ KPI (FULL WIDTH - KHÔNG BAO GIỜ BỊ BÓP MÉO) -->
+                            <div class="mb-2">
+                                <h6 class="fw-bold text-body-emphasis m-0 fs-6 lh-base" title="Tên mục tiêu KPI">
+                                    <field name="name"/>
+                                </h6>
+                                <div class="text-body-secondary small mt-1">
+                                    <i class="fa fa-calendar-o me-1" title="Thời gian"/>
+                                    <field name="date_from"/> đến <field name="date_to"/>
+                                </div>
+                            </div>
+
+                            <!-- 3. KHỐI ĐO LƯỜNG SỐ LIỆU (MỤC TIÊU VS THỰC TẾ) -->
+                            <div class="row g-2 text-center my-2">
+                                <!-- Khối Mục Tiêu (Target) -->
+                                <div class="col-6">
+                                    <div class="p-2 rounded-2 bg-body-tertiary border border-secondary-subtle h-100 d-flex flex-column justify-content-center">
+                                        <span class="text-body-secondary text-uppercase fw-semibold" style="font-size: 11px; letter-spacing: 0.5px;">MỤC TIÊU</span>
+                                        <div class="fw-bold fs-5 text-body-emphasis mt-1">
+                                            <field name="target_value"/>
+                                        </div>
+                                        <span class="text-body-secondary small" style="font-size: 11px;"><field name="unit_display"/></span>
+                                    </div>
+                                </div>
+
+                                <!-- Khối Thực Tế (Actual) -->
+                                <div class="col-6">
+                                    <!-- Khi Đạt / Vượt KPI -->
+                                    <div class="p-2 rounded-2 bg-success-subtle border border-success-subtle h-100 d-flex flex-column justify-content-center" invisible="state != 'achieved'">
+                                        <span class="text-success text-uppercase fw-semibold" style="font-size: 11px; letter-spacing: 0.5px;">THỰC TẾ</span>
+                                        <div class="fw-bolder fs-4 text-success mt-1">
+                                            <field name="actual_value"/>
+                                        </div>
+                                        <span class="text-success small fw-semibold" style="font-size: 11px;"><field name="unit_display"/></span>
+                                    </div>
+
+                                    <!-- Khi Hết Kỳ Cần Cải Thiện -->
+                                    <div class="p-2 rounded-2 bg-warning-subtle border border-warning-subtle h-100 d-flex flex-column justify-content-center" invisible="not is_period_ended or state != 'warning'">
+                                        <span class="text-warning-emphasis text-uppercase fw-semibold" style="font-size: 11px; letter-spacing: 0.5px;">THỰC TẾ</span>
+                                        <div class="fw-bolder fs-4 text-warning mt-1">
+                                            <field name="actual_value"/>
+                                        </div>
+                                        <span class="text-warning-emphasis small fw-semibold" style="font-size: 11px;"><field name="unit_display"/></span>
+                                    </div>
+
+                                    <!-- Khi Hết Kỳ Chưa Đạt -->
+                                    <div class="p-2 rounded-2 bg-danger-subtle border border-danger-subtle h-100 d-flex flex-column justify-content-center" invisible="not is_period_ended or state != 'failed'">
+                                        <span class="text-danger text-uppercase fw-semibold" style="font-size: 11px; letter-spacing: 0.5px;">THỰC TẾ</span>
+                                        <div class="fw-bolder fs-4 text-danger mt-1">
+                                            <field name="actual_value"/>
+                                        </div>
+                                        <span class="text-danger small fw-semibold" style="font-size: 11px;"><field name="unit_display"/></span>
+                                    </div>
+
+                                    <!-- Khi Đang Trong Kỳ Tích Lũy (Chưa hết hạn): Tông xanh dịu mắt, không áp lực -->
+                                    <div class="p-2 rounded-2 bg-info-subtle border border-info-subtle h-100 d-flex flex-column justify-content-center" invisible="is_period_ended or state in ('achieved', 'closed')">
+                                        <span class="text-primary text-uppercase fw-semibold" style="font-size: 11px; letter-spacing: 0.5px;">HIỆN TẠI</span>
+                                        <div class="fw-bold fs-4 text-primary mt-1">
+                                            <field name="actual_value"/>
+                                        </div>
+                                        <span class="text-primary small" style="font-size: 11px;"><field name="unit_display"/></span>
+                                    </div>
+
+                                    <!-- Khi Đã Đóng Kỳ -->
+                                    <div class="p-2 rounded-2 bg-body-tertiary border border-secondary-subtle h-100 d-flex flex-column justify-content-center" invisible="state != 'closed'">
+                                        <span class="text-body-secondary text-uppercase fw-semibold" style="font-size: 11px; letter-spacing: 0.5px;">CHỐT KỲ</span>
+                                        <div class="fw-bold fs-5 text-body-emphasis mt-1">
+                                            <field name="actual_value"/>
+                                        </div>
+                                        <span class="text-body-secondary small" style="font-size: 11px;"><field name="unit_display"/></span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 4. THANH TIẾN ĐỘ THI CÔNG CHUẨN BOOTSTRAP (MÀU SẮC THEO TRẠNG THÁI) -->
+                            <div class="mt-2 pt-1">
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <span class="text-body-secondary small fw-medium" style="font-size: 11.5px;">Tiến độ chỉ tiêu:</span>
+                                    <!-- Badge tỷ lệ phần trăm -->
+                                    <span class="badge bg-success-subtle text-success border border-success-subtle fw-bold px-2 py-0" invisible="state != 'achieved'" style="font-size: 12px;">
+                                        <field name="achievement_rate"/>%
+                                    </span>
+                                    <span class="badge bg-info-subtle text-primary border border-info-subtle fw-bold px-2 py-0" invisible="is_period_ended or state in ('achieved', 'closed')" style="font-size: 12px;">
+                                        <field name="achievement_rate"/>%
+                                    </span>
+                                    <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle fw-bold px-2 py-0" invisible="not is_period_ended or state != 'warning'" style="font-size: 12px;">
+                                        <field name="achievement_rate"/>%
+                                    </span>
+                                    <span class="badge bg-danger-subtle text-danger border border-danger-subtle fw-bold px-2 py-0" invisible="not is_period_ended or state != 'failed'" style="font-size: 12px;">
+                                        <field name="achievement_rate"/>%
+                                    </span>
+                                    <span class="badge bg-body-tertiary text-body-emphasis border fw-bold px-2 py-0" invisible="state != 'closed'" style="font-size: 12px;">
+                                        <field name="achievement_rate"/>%
+                                    </span>
+                                </div>
+
+                                <!-- Progress bar chuẩn HTML5/Bootstrap (Không bị tím, không bị rỗng) -->
+                                <div class="progress" style="height: 8px; border-radius: 4px; background-color: var(--bs-secondary-bg, #e9ecef);">
+                                    <div class="progress-bar bg-success progress-bar-striped" role="progressbar" invisible="state != 'achieved'" t-attf-style="width: #{record.achievement_rate_bar.raw_value}%;"/>
+                                    <div class="progress-bar bg-info" role="progressbar" invisible="is_period_ended or state in ('achieved', 'closed')" t-attf-style="width: #{record.achievement_rate_bar.raw_value}%;"/>
+                                    <div class="progress-bar bg-warning" role="progressbar" invisible="not is_period_ended or state != 'warning'" t-attf-style="width: #{record.achievement_rate_bar.raw_value}%;"/>
+                                    <div class="progress-bar bg-danger" role="progressbar" invisible="not is_period_ended or state != 'failed'" t-attf-style="width: #{record.achievement_rate_bar.raw_value}%;"/>
+                                    <div class="progress-bar bg-secondary" role="progressbar" invisible="state != 'closed'" t-attf-style="width: #{record.achievement_rate_bar.raw_value}%;"/>
+                                </div>
+                            </div>
+
+                            <!-- 5. DẢI THÔNG ĐIỆP HÀNH ĐỘNG & KHÍCH LỆ (DYNAMIC ACTION BANNERS) -->
+                            <!-- Dải 1: Vượt KPI (Vinh danh & Bùng nổ) -->
+                            <div class="alert alert-success py-1 px-2 mt-2 mb-0 d-flex align-items-center gap-1 border-0" role="status" invisible="not is_overachieved" style="font-size: 11.5px; border-radius: 6px;">
+                                <i class="fa fa-rocket text-success fs-6" title="Bứt phá"/>
+                                <span class="fw-semibold">Bứt phá xuất sắc! Giữ vững tinh thần nhé!</span>
+                            </div>
+
+                            <!-- Dải 2: Đạt mục tiêu chuẩn -->
+                            <div class="alert alert-success py-1 px-2 mt-2 mb-0 d-flex align-items-center gap-1 border-0" role="status" invisible="is_overachieved or state != 'achieved'" style="font-size: 11.5px; border-radius: 6px;">
+                                <i class="fa fa-star text-success fs-6" title="Đạt chuẩn"/>
+                                <span class="fw-semibold">Đã cán đích mục tiêu CSKH thành công!</span>
+                            </div>
+
+                            <!-- Dải 3: Đang trong kỳ (Tâm lý đồng hành tích cực) -->
+                            <div class="alert alert-info py-1 px-2 mt-2 mb-0 d-flex align-items-center gap-1 border-0" role="status" invisible="is_period_ended or state in ('achieved', 'closed')" style="font-size: 11.5px; border-radius: 6px;">
+                                <i class="fa fa-clock-o text-info fs-6" title="Đang theo dõi"/>
+                                <span class="fw-semibold">Chu kỳ đang diễn ra, cùng đồng hành nâng cao trải nghiệm!</span>
+                            </div>
+
+                            <!-- Dải 4: Hết kỳ cần cải thiện -->
+                            <div class="alert alert-warning py-1 px-2 mt-2 mb-0 d-flex align-items-center gap-1 border-0" role="status" invisible="not is_period_ended or state != 'warning'" style="font-size: 11.5px; border-radius: 6px;">
+                                <i class="fa fa-exclamation-triangle text-warning fs-6" title="Cần cải thiện"/>
+                                <span class="fw-semibold">Kỳ đã kết thúc, cần cải thiện cho chu kỳ tới.</span>
+                            </div>
+
+                            <!-- Dải 5: Hết kỳ Chưa đạt KPI (Chỉ báo đỏ khi kỳ đã kết thúc) -->
+                            <div class="alert alert-danger py-1 px-2 mt-2 mb-0 d-flex align-items-center gap-1 border-0" role="status" invisible="not is_period_ended or state != 'failed'" style="font-size: 11.5px; border-radius: 6px;">
+                                <i class="fa fa-times-circle text-danger fs-6" title="Chưa đạt"/>
+                                <span class="fw-semibold">Chưa đạt mục tiêu kỳ qua. Kích hoạt hỗ trợ chi nhánh.</span>
+                            </div>
+
+                            <!-- 6. FOOTER: NGƯỜI PHỤ TRÁCH & TRẠNG THÁI CHU KỲ -->
+                            <div class="d-flex justify-content-between align-items-center mt-2 pt-2 border-top border-secondary-subtle">
+                                <span class="text-muted small" style="font-size: 11px;">
+                                    <i class="fa fa-refresh me-1" title="Chu kỳ"/> <field name="period_type"/>
+                                </span>
+                                <span class="text-muted small fw-medium" style="font-size: 11px;">
+                                    <i class="fa fa-user-circle me-1" title="Người phụ trách"/> <field name="responsible_id"/>
+                                </span>
+                            </div>
+
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <!-- PIVOT VIEW -->
+    <record id="view_crm_fnb_kpi_target_pivot" model="ir.ui.view">
+        <field name="name">crm.fnb.kpi.target.pivot</field>
+        <field name="model">crm.fnb.kpi.target</field>
+        <field name="arch" type="xml">
+            <pivot string="Báo Cáo Hiệu Suất &amp; Chỉ Tiêu (KPI)" sample="1">
+                <field name="branch_id" type="row"/>
+                <field name="kpi_metric" type="col"/>
+                <field name="target_value" type="measure"/>
+                <field name="actual_value" type="measure"/>
+                <field name="achievement_rate" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <!-- GRAPH VIEW -->
+    <record id="view_crm_fnb_kpi_target_graph" model="ir.ui.view">
+        <field name="name">crm.fnb.kpi.target.graph</field>
+        <field name="model">crm.fnb.kpi.target</field>
+        <field name="arch" type="xml">
+            <graph string="So Sánh Mục Tiêu vs Thực Tế KPI" type="bar" sample="1">
+                <field name="branch_id"/>
+                <field name="target_value" type="measure"/>
+                <field name="actual_value" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <!-- SEARCH VIEW -->
+    <record id="view_crm_fnb_kpi_target_search" model="ir.ui.view">
+        <field name="name">crm.fnb.kpi.target.search</field>
+        <field name="model">crm.fnb.kpi.target</field>
+        <field name="arch" type="xml">
+            <search string="Tìm Kiếm Mục Tiêu KPI">
+                <field name="name"/>
+                <field name="kpi_metric"/>
+                <field name="branch_id"/>
+                <field name="responsible_id"/>
+                <separator/>
+                <filter string="Đạt Chỉ Tiêu" name="filter_achieved" domain="[('state', '=', 'achieved')]"/>
+                <filter string="Cảnh Báo" name="filter_warning" domain="[('state', '=', 'warning')]"/>
+                <filter string="Chưa Đạt" name="filter_failed" domain="[('state', '=', 'failed')]"/>
+                <filter string="Đang Theo Dõi" name="filter_in_progress" domain="[('state', '=', 'in_progress')]"/>
+                <separator/>
+                <filter string="Năm Hiện Tại" name="filter_current_year"
+                        domain="[('date_from', '&gt;=', context_today().strftime('%Y-01-01'))]"/>
+                <group>
+                    <filter string="Chỉ Số KPI" name="group_by_metric" context="{'group_by': 'kpi_metric'}"/>
+                    <filter string="Chi Nhánh" name="group_by_branch" context="{'group_by': 'branch_id'}"/>
+                    <filter string="Chu Kỳ" name="group_by_period" context="{'group_by': 'period_type'}"/>
+                    <filter string="Trạng Thái" name="group_by_state" context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- ACTION 1: CẤU HÌNH MỤC TIÊU KPI (CONFIGURATION) -->
+    <record id="action_crm_fnb_kpi_target" model="ir.actions.act_window">
+        <field name="name">Thiết Lập Chỉ Tiêu KPI</field>
+        <field name="res_model">crm.fnb.kpi.target</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Thiết lập chỉ tiêu KPI chăm sóc khách hàng mới
+            </p>
+            <p>
+                Cấu hình các chỉ số CSAT trung bình, NPS, Tỷ lệ cứu vãn, SLA và MTTR cho từng chi nhánh hoặc toàn hệ thống.
+            </p>
+        </field>
+    </record>
+
+    <!-- ACTION 2: BÁO CÁO HIỆU SUẤT & KPI (REPORTING) -->
+    <record id="action_crm_fnb_kpi_report" model="ir.actions.act_window">
+        <field name="name">Báo Cáo Hiệu Suất &amp; Chỉ Tiêu (KPI)</field>
+        <field name="res_model">crm.fnb.kpi.target</field>
+        <field name="view_mode">kanban,pivot,graph,list,form</field>
+        <field name="context">{
+            'search_default_group_by_metric': 1,
+            'create': False,
+            'edit': False,
+            'delete': False,
+            'is_reporting_mode': True
+        }</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Theo dõi kết quả đo lường và tiến độ hoàn thành KPI
+            </p>
+            <p>
+                Trực quan hóa thẻ Kanban, bảng ma trận Pivot đối soát giữa Mục tiêu (Target) và Thực tế (Actual).
+            </p>
+        </field>
+    </record>
+</odoo>

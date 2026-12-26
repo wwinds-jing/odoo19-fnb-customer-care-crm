@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ========================================================== -->
+    <!-- CLIENT ACTION: BÀN ĐIỀU HÀNH CHUỖI F&B (BOD EXECUTIVE BI)  -->
+    <!-- Strictly OM / Admin / System only (no BM / CSKH / POS)     -->
+    <!-- ========================================================== -->
+    <record id="action_fnb_bod_executive_dashboard" model="ir.actions.client">
+        <field name="name">Điều Hành Chuỗi F&amp;B (BOD)</field>
+        <field name="tag">crm_fnb_customer_care.bod_executive_dashboard</field>
+        <field name="target">current</field>
+    </record>
+</odoo>

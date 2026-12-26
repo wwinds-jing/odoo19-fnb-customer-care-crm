@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ========================================================== -->
+    <!-- CLIENT ACTION: BÀN ĐIỀU KHIỂN LỊCH CHĂM SÓC F&B (ISOLATED) -->
+    <!-- ========================================================== -->
+    <record id="action_fnb_care_console_client" model="ir.actions.client">
+        <field name="name">Lịch Chăm Sóc Định Kỳ</field>
+        <field name="tag">crm_fnb_care_console_action</field>
+        <field name="target">current</field>
+    </record>
+</odoo>

@@ -1,0 +1,86 @@
+/* ==========================================================================
+   CRM F&B SURVEY — CONCEPT E3 ("DINING BOARDING PASS / THẺ VÉ XÉ CUỐNG")
+   OFFICIAL DESIGN TOKENS & MOTION CONTRACT (LOCKED: #1E5641)
+   Namespace: .o_fnb_survey_page (Zero-Blast-Radius for Odoo 19 Website/QWeb)
+   ========================================================================== */
+
+.o_fnb_survey_page {
+  /* ------------------------------------------------------------------------
+     1. BRAND PALETTE — DEEP BOTANICAL EMERALD (#1E5641)
+     Contrast verified: #FFFFFF on #1E5641 = 8.7:1 (WCAG AAA)
+                        #1E5641 on #ECF5F1 = 7.8:1 (WCAG AAA)
+     ------------------------------------------------------------------------ */
+  --fnb-survey-brand: #1E5641;
+  --fnb-survey-brand-hover: #174433;
+  --fnb-survey-brand-active: #113527;
+  --fnb-survey-brand-soft: #ECF5F1;
+  --fnb-survey-brand-soft-strong: #D7EAE1;
+  --fnb-survey-brand-border: #A4CEBC;
+  --fnb-survey-brand-glow: rgba(30, 86, 65, 0.22);
+  --fnb-survey-brand-glow-strong: rgba(30, 86, 65, 0.34);
+  --fnb-survey-brand-on: #FFFFFF;
+
+  /* ------------------------------------------------------------------------
+     2. SURFACES, CANVAS & BORDERS (Warm Botanical Stone Neutrals)
+     ------------------------------------------------------------------------ */
+  --fnb-survey-canvas: #ECEFE9;
+  --fnb-survey-surface: #FFFFFF;
+  --fnb-survey-surface-subtle: #F6F8F6;
+  --fnb-survey-surface-muted: #EFF3EE;
+  --fnb-survey-border: #D7DFD9;
+  --fnb-survey-border-soft: #E6EBE7;
+  --fnb-survey-tear-dash: #C5D0C8;
+
+  /* ------------------------------------------------------------------------
+     3. INK / TYPOGRAPHY HIERARCHY
+     ------------------------------------------------------------------------ */
+  --fnb-survey-ink-strong: #131B17;
+  --fnb-survey-ink-main: #2A352F;
+  --fnb-survey-ink-secondary: #53625A;
+  --fnb-survey-ink-muted: #728279;
+
+  /* ------------------------------------------------------------------------
+     4. SEMANTIC FEEDBACK COLORS
+     ------------------------------------------------------------------------ */
+  --fnb-survey-danger: #C83E37;
+  --fnb-survey-danger-bg: #FEF2F2;
+  --fnb-survey-danger-border: #FECACA;
+  --fnb-survey-warn: #B45309;
+  --fnb-survey-warn-bg: #FFFBEB;
+  --fnb-survey-warn-border: #FDE68A;
+  --fnb-survey-gold-spark: #D4A359;
+
+  /* ------------------------------------------------------------------------
+     5. TYPOGRAPHY (Zero-CDN System Fallback Ready)
+     ------------------------------------------------------------------------ */
+  --fnb-survey-font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --fnb-survey-font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* ------------------------------------------------------------------------
+     6. RADII, SPACING & ELEVATION
+     ------------------------------------------------------------------------ */
+  --fnb-survey-radius-pass: 18px;
+  --fnb-survey-radius-lg: 13px;
+  --fnb-survey-radius-md: 10px;
+  --fnb-survey-radius-sm: 7px;
+  --fnb-survey-radius-pill: 999px;
+
+  --fnb-survey-shadow-pass: 0 18px 42px -16px rgba(19, 27, 23, 0.14), 0 4px 12px -4px rgba(19, 27, 23, 0.06);
+  --fnb-survey-shadow-pill: 0 6px 16px -4px rgba(30, 86, 65, 0.36);
+  --fnb-survey-shadow-thumb: 0 4px 10px rgba(19, 27, 23, 0.16);
+  --fnb-survey-shadow-stub-tear: 0 22px 34px -10px rgba(19, 27, 23, 0.24);
+
+  /* ------------------------------------------------------------------------
+     7. MOTION SYSTEM — SPRING PHYSICS & GPU-COMPOSITED CURVES
+     ------------------------------------------------------------------------ */
+  --fnb-ease-spring: cubic-bezier(0.34, 1.36, 0.64, 1);
+  --fnb-ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --fnb-ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+  --fnb-ease-tear: cubic-bezier(0.42, 0, 0.22, 1);
+
+  --fnb-dur-fast: 160ms;
+  --fnb-dur-base: 280ms;
+  --fnb-dur-spring: 380ms;
+  --fnb-dur-tear-slice: 320ms;
+  --fnb-dur-tear-drop: 520ms;
+}

@@ -1,0 +1,94 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_fnb_branch_pos,Truy cập Chi nhánh POS,model_fnb_branch,group_fnb_pos,1,0,0,0
+access_fnb_branch_cskh,Truy cập Chi nhánh CSKH,model_fnb_branch,group_fnb_cskh,1,0,0,0
+access_fnb_branch_bm,Truy cập Chi nhánh BM,model_fnb_branch,group_fnb_bm,1,0,0,0
+access_fnb_branch_om,Truy cập Chi nhánh OM,model_fnb_branch,group_fnb_om,1,1,1,1
+access_fnb_branch_admin,Truy cập Chi nhánh Admin,model_fnb_branch,group_fnb_admin,1,1,1,1
+
+access_ticket_type_pos,Loại Khiếu nại POS,model_crm_fnb_ticket_type,group_fnb_pos,1,0,0,0
+access_ticket_type_cskh,Loại Khiếu nại CSKH,model_crm_fnb_ticket_type,group_fnb_cskh,1,0,0,0
+access_ticket_type_bm,Loại Khiếu nại BM,model_crm_fnb_ticket_type,group_fnb_bm,1,0,0,0
+access_ticket_type_om,Loại Khiếu nại OM,model_crm_fnb_ticket_type,group_fnb_om,1,1,1,1
+access_ticket_type_admin,Loại Khiếu nại Admin,model_crm_fnb_ticket_type,group_fnb_admin,1,1,1,1
+
+access_ticket_stage_pos,Giai đoạn Khiếu nại POS,model_crm_fnb_ticket_stage,group_fnb_pos,1,0,0,0
+access_ticket_stage_cskh,Giai đoạn Khiếu nại CSKH,model_crm_fnb_ticket_stage,group_fnb_cskh,1,0,0,0
+access_ticket_stage_bm,Giai đoạn Khiếu nại BM,model_crm_fnb_ticket_stage,group_fnb_bm,1,0,0,0
+access_ticket_stage_om,Giai đoạn Khiếu nại OM,model_crm_fnb_ticket_stage,group_fnb_om,1,1,1,0
+access_ticket_stage_admin,Giai đoạn Khiếu nại Admin,model_crm_fnb_ticket_stage,group_fnb_admin,1,1,1,1
+
+access_ticket_pos,Khiếu nại POS,model_crm_fnb_ticket,group_fnb_pos,0,0,0,0
+access_ticket_cskh,Khiếu nại CSKH,model_crm_fnb_ticket,group_fnb_cskh,1,1,1,0
+access_ticket_bm,Khiếu nại BM,model_crm_fnb_ticket,group_fnb_bm,1,1,1,0
+access_ticket_om,Khiếu nại OM,model_crm_fnb_ticket,group_fnb_om,1,1,1,0
+access_ticket_admin,Khiếu nại Admin,model_crm_fnb_ticket,group_fnb_admin,1,1,1,1
+
+access_archive_request_pos,Yêu cầu Lưu trữ POS,model_crm_fnb_archive_request,group_fnb_pos,0,0,0,0
+access_archive_request_cskh,Yêu cầu Lưu trữ CSKH,model_crm_fnb_archive_request,group_fnb_cskh,1,1,1,0
+access_archive_request_bm,Yêu cầu Lưu trữ BM,model_crm_fnb_archive_request,group_fnb_bm,1,1,1,0
+access_archive_request_om,Yêu cầu Lưu trữ OM,model_crm_fnb_archive_request,group_fnb_om,1,1,1,1
+access_archive_request_admin,Yêu cầu Lưu trữ Admin,model_crm_fnb_archive_request,group_fnb_admin,1,1,1,1
+
+access_customer_tier_user,Hạng Khách hàng User,model_crm_fnb_customer_tier,base.group_user,1,0,0,0
+access_customer_tier_pos,Hạng Khách hàng POS,model_crm_fnb_customer_tier,group_fnb_pos,1,0,0,0
+access_customer_tier_cskh,Hạng Khách hàng CSKH,model_crm_fnb_customer_tier,group_fnb_cskh,1,0,0,0
+access_customer_tier_bm,Hạng Khách hàng BM,model_crm_fnb_customer_tier,group_fnb_bm,1,0,0,0
+access_customer_tier_om,Hạng Khách hàng OM,model_crm_fnb_customer_tier,group_fnb_om,1,1,1,0
+access_customer_tier_admin,Hạng Khách hàng Admin,model_crm_fnb_customer_tier,group_fnb_admin,1,1,1,1
+
+access_downgrade_rule_user,Luật Hạ hạng User,model_crm_fnb_downgrade_rule,base.group_user,1,0,0,0
+access_downgrade_rule_pos,Luật Hạ hạng POS,model_crm_fnb_downgrade_rule,group_fnb_pos,1,0,0,0
+access_downgrade_rule_cskh,Luật Hạ hạng CSKH,model_crm_fnb_downgrade_rule,group_fnb_cskh,1,0,0,0
+access_downgrade_rule_bm,Luật Hạ hạng BM,model_crm_fnb_downgrade_rule,group_fnb_bm,1,0,0,0
+access_downgrade_rule_om,Luật Hạ hạng OM,model_crm_fnb_downgrade_rule,group_fnb_om,1,1,1,0
+access_downgrade_rule_admin,Luật Hạ hạng Admin,model_crm_fnb_downgrade_rule,group_fnb_admin,1,1,1,1
+
+access_ticket_quick_wizard_user,Tạo Ticket Nhanh User,model_crm_fnb_ticket_quick_wizard,base.group_user,1,1,1,1
+
+access_res_partner_pos,Khách hàng F&B POS,base.model_res_partner,group_fnb_pos,1,1,1,0
+access_res_partner_cskh,Khách hàng F&B CSKH,base.model_res_partner,group_fnb_cskh,1,1,1,0
+access_res_partner_bm,Khách hàng F&B BM,base.model_res_partner,group_fnb_bm,1,1,1,0
+access_res_partner_om,Khách hàng F&B OM,base.model_res_partner,group_fnb_om,1,1,1,0
+access_res_partner_admin,Khách hàng F&B Admin,base.model_res_partner,group_fnb_admin,1,1,1,1
+
+access_survey_template_user,Mẫu Khảo sát User,model_crm_fnb_survey_template,base.group_user,1,0,0,0
+access_survey_template_cskh,Mẫu Khảo sát CSKH,model_crm_fnb_survey_template,group_fnb_cskh,1,1,1,0
+access_survey_template_bm,Mẫu Khảo sát BM,model_crm_fnb_survey_template,group_fnb_bm,1,0,0,0
+access_survey_template_om,Mẫu Khảo sát OM,model_crm_fnb_survey_template,group_fnb_om,1,1,1,1
+access_survey_template_admin,Mẫu Khảo sát Admin,model_crm_fnb_survey_template,group_fnb_admin,1,1,1,1
+
+access_survey_response_cskh,Phiếu Khảo sát CSKH,model_crm_fnb_survey_response,group_fnb_cskh,1,1,1,0
+access_survey_response_bm,Phiếu Khảo sát BM,model_crm_fnb_survey_response,group_fnb_bm,1,1,1,0
+access_survey_response_om,Phiếu Khảo sát OM,model_crm_fnb_survey_response,group_fnb_om,1,1,1,1
+access_survey_response_admin,Phiếu Khảo sát Admin,model_crm_fnb_survey_response,group_fnb_admin,1,1,1,1
+
+access_callback_wizard_user,Callback Wizard User,model_crm_fnb_callback_wizard,base.group_user,1,1,1,1
+access_callback_wizard_bm,Callback Wizard BM,model_crm_fnb_callback_wizard,group_fnb_bm,1,1,1,1
+access_callback_wizard_cskh,Callback Wizard CSKH,model_crm_fnb_callback_wizard,group_fnb_cskh,1,1,1,1
+access_callback_wizard_om,Callback Wizard OM,model_crm_fnb_callback_wizard,group_fnb_om,1,1,1,1
+access_callback_wizard_admin,Callback Wizard Admin,model_crm_fnb_callback_wizard,group_fnb_admin,1,1,1,1
+
+access_kpi_target_pos,Mục tiêu KPI POS,model_crm_fnb_kpi_target,group_fnb_pos,0,0,0,0
+access_kpi_target_cskh,Mục tiêu KPI CSKH,model_crm_fnb_kpi_target,group_fnb_cskh,1,0,0,0
+access_kpi_target_bm,Mục tiêu KPI BM,model_crm_fnb_kpi_target,group_fnb_bm,1,0,0,0
+access_kpi_target_om,Mục tiêu KPI OM,model_crm_fnb_kpi_target,group_fnb_om,1,1,1,1
+access_kpi_target_admin,Mục tiêu KPI Admin,model_crm_fnb_kpi_target,group_fnb_admin,1,1,1,1
+access_res_config_settings_om,res.config.settings.om,base.model_res_config_settings,group_fnb_om,1,1,1,0
+access_res_config_settings_admin,res.config.settings.admin,base.model_res_config_settings,group_fnb_admin,1,1,1,0
+access_operational_config_om,Thiết Lập Vận Hành OM,model_crm_fnb_operational_config,group_fnb_om,1,1,1,1
+access_operational_config_admin,Thiết Lập Vận Hành Admin,model_crm_fnb_operational_config,group_fnb_admin,1,1,1,1
+access_milestone_rule_pos,Mốc Kỷ Niệm POS,model_crm_fnb_milestone_rule,group_fnb_pos,0,0,0,0
+access_milestone_rule_cskh,Mốc Kỷ Niệm CSKH,model_crm_fnb_milestone_rule,group_fnb_cskh,1,0,0,0
+access_milestone_rule_bm,Mốc Kỷ Niệm BM,model_crm_fnb_milestone_rule,group_fnb_bm,1,0,0,0
+access_milestone_rule_om,Mốc Kỷ Niệm OM,model_crm_fnb_milestone_rule,group_fnb_om,1,1,1,1
+access_milestone_rule_admin,Mốc Kỷ Niệm Admin,model_crm_fnb_milestone_rule,group_fnb_admin,1,1,1,1
+access_care_console_user,Care Console User,model_crm_fnb_care_console,base.group_user,1,1,1,0
+access_care_console_cskh,Care Console CSKH,model_crm_fnb_care_console,group_fnb_cskh,1,1,1,0
+access_care_console_bm,Care Console BM,model_crm_fnb_care_console,group_fnb_bm,1,1,1,0
+access_care_console_om,Care Console OM,model_crm_fnb_care_console,group_fnb_om,1,1,1,1
+access_care_console_admin,Care Console Admin,model_crm_fnb_care_console,group_fnb_admin,1,1,1,1
+access_executive_dashboard_pos,Executive Dashboard POS,model_crm_fnb_executive_dashboard,group_fnb_pos,0,0,0,0
+access_executive_dashboard_cskh,Executive Dashboard CSKH,model_crm_fnb_executive_dashboard,group_fnb_cskh,0,0,0,0
+access_executive_dashboard_bm,Executive Dashboard BM,model_crm_fnb_executive_dashboard,group_fnb_bm,0,0,0,0
+access_executive_dashboard_om,Executive Dashboard OM,model_crm_fnb_executive_dashboard,group_fnb_om,1,0,0,0
+access_executive_dashboard_admin,Executive Dashboard Admin,model_crm_fnb_executive_dashboard,group_fnb_admin,1,1,1,1

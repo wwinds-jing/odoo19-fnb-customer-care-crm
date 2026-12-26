@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_crm_fnb_downgrade_rule_search" model="ir.ui.view">
+        <field name="name">crm.fnb.downgrade.rule.search</field>
+        <field name="model">crm.fnb.downgrade.rule</field>
+        <field name="arch" type="xml">
+            <search string="Tìm kiếm Luật Hạ Hạng">
+                <field name="action_type"/>
+                <separator/>
+                <filter string="Đã lưu trữ (Archived)" name="inactive" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_crm_fnb_downgrade_rule_tree" model="ir.ui.view">
+        <field name="name">crm.fnb.downgrade.rule.tree</field>
+        <field name="model">crm.fnb.downgrade.rule</field>
+        <field name="arch" type="xml">
+            <list string="Quy Tắc Giáng Hạng">
+                <field name="inactive_months"/>
+                <field name="action_type"/>
+                <field name="warning_days_before" optional="show"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_crm_fnb_downgrade_rule_form" model="ir.ui.view">
+        <field name="name">crm.fnb.downgrade.rule.form</field>
+        <field name="model">crm.fnb.downgrade.rule</field>
+        <field name="arch" type="xml">
+            <form string="Quy Tắc Giáng Hạng">
+                <sheet>
+                    <widget name="web_ribbon" title="Đã lưu trữ" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="active" invisible="1"/>
+                    <group>
+                        <group string="Quy Tắc Giáng Hạng">
+                            <field name="inactive_months"/>
+                            <field name="action_type"/>
+                        </group>
+                        <group string="Cảnh Báo Giữ Chân Sớm">
+                            <field name="warning_days_before"/>
+                            <field name="warning_mail_template_id"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_crm_fnb_downgrade_rule" model="ir.actions.act_window">
+        <field name="name">Quy Tắc Giáng Hạng</field>
+        <field name="res_model">crm.fnb.downgrade.rule</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_crm_fnb_downgrade_rule_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Chưa có quy tắc giáng hạng thành viên nào.
+            </p>
+            <p>
+                Cấu hình số tháng không phát sinh giao dịch POS dẫn tới hạ hạng thẻ và số ngày cảnh báo giữ chân sớm cho đội ngũ CSKH.
+            </p>
+        </field>
+    </record>
+</odoo>
+
